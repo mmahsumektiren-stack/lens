@@ -2,24 +2,28 @@
 // Asıl Lens (/lens/) ve test kopyası (/lens/dev/) aynı sitede: önbellekleri ayrı adlarla tutulur, birbirine dokunmaz.
 const BASE = new URL('./', self.location).pathname;
 const PREFIX = /\/dev\/$/.test(BASE) ? 'lensdev-' : 'lens-';
-const VERSION = PREFIX + 'v55';
+const VERSION = PREFIX + 'v56';
 const SHELL = [
   './',
   './index.html',
-  './styles.css?v=55',
-  './app.js?v=55',
-  './reader.js?v=55',
-  './sources.js?v=55',
-  './reader-extras.js?v=55',
-  './discover.js?v=55',
-  './icons.js?v=55',
-  './readability.js?v=55',
-  './page-extract.js?v=55',
+  './styles.css?v=56',
+  './app.js?v=56',
+  './reader.js?v=56',
+  './sources.js?v=56',
+  './reader-extras.js?v=56',
+  './discover.js?v=56',
+  './icons.js?v=56',
+  './readability.js?v=56',
+  './page-extract.js?v=56',
   './oxford.json?v=7',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
-  './maskable-512.png'
+  './maskable-512.png',
+  './fonts/newsreader-latin-wght-normal.woff2',
+  './fonts/newsreader-latin-ext-wght-normal.woff2',
+  './fonts/instrument-sans-latin-wght-normal.woff2',
+  './fonts/instrument-sans-latin-ext-wght-normal.woff2'
 ];
 
 self.addEventListener('install', (e) => {

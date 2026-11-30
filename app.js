@@ -447,6 +447,7 @@ function show(view) {
   $$('.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
   $('#title').textContent = TITLES[view];
   document.body.classList.toggle('reading', view === 'reader');
+  $('#libAddBtn').hidden = view !== 'read';
   if (view !== 'reader' && typeof closeSheet === 'function') { closeSheet(); stopReadAloud(); }
   if (view === 'read') { setReadPane(readReturn || 'lib'); readReturn = null; renderDiscover(); renderLibrary().then(drawDiscList); }
   if (view === 'review') renderReview();
@@ -591,10 +592,7 @@ function renderReview() {
   const pending = cards.filter((c) => c.status === 'pending').length;
   const learned = cards.filter((c) => c.srs.interval >= 21).length;
   $('#reviewStats').hidden = !cards.length; // hiç kart yokken sıfırlarla dolu kutular gösterme
-  $('#reviewStats').innerHTML = `
-    <div class="stat"><b>${due.length}</b><span>bugün</span></div>
-    <div class="stat"><b>${cards.length}</b><span>toplam</span></div>
-    <div class="stat"><b>${learned}</b><span>oturmuş</span></div>`;
+  $('#reviewStats').innerHTML = `<span class="now"><b>${due.length}</b> bugün</span><span><b>${cards.length}</b> toplam</span><span><b>${learned}</b> oturmuş</span>`;
   const area = $('#reviewArea');
 
   if (!reviewState.card || !due.includes(reviewState.card)) {

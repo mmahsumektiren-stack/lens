@@ -26,6 +26,11 @@ uygulaması var: **Lens Seçim** (paylaş menüsü, sayfa getirme).
 - **APK imza şifresini (`KS_PASS`) asla yazma/tekrarlama.** Repo secret'ında duruyor.
 - Commit/PR mesajları Türkçe; sonda Claude atıf satırları.
 
+## Tasarım
+
+Görünüm kuralları `DESIGN.md`'de ("Mürekkep": Newsreader + Instrument Sans, yerel `fonts/`). Yeni ekran/öğe ona uyar.
+`tasarim/` klasörü yalnız seçim için yapılmış örnek sayfalardır; canlıya (main) alınmaz.
+
 ## Kesin ürün kararları
 
 - **Oxford 3000/5000:** Kaynak yalnız resmi Oxford PDF'leri (`tools/3000r.txt`, `tools/5000r.txt` → `tools/oxford_parse.py` → `oxford.json`).
