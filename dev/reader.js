@@ -427,7 +427,7 @@ async function renderLibrary() {
   const going = list.filter((a) => a.progress > 0.02 && a.progress < 0.97);
   const rest = list.filter((a) => !going.includes(a));
   const head = (t) => `<li class="lib-h">${t}</li>`;
-  $('#libList').innerHTML = !list.length ? emptyHTML({ ico: 'article', title: 'Kütüphanen boş', text: 'Chrome’da bir sayfayı ⋮ → Paylaş → <b>Lens</b> ile gönder, linki yukarıya yapıştır ya da Keşfet’ten bir yazı seç.',
+  $('#libList').innerHTML = !list.length ? emptyHTML({ ico: 'article', title: 'Kütüphanen boş', text: 'Chrome’da bir sayfayı ⋮ → Paylaş → <b>Lens</b> ile gönder, <b>Link ekle</b> ile yapıştır ya da Keşfet’ten bir yazı seç.',
       action: actionHTML({ label: 'Keşfet’e göz at', ico: 'read', id: 'emptyDisc' }) })
     : going.length
     ? head('Okumaya devam et') + going.map(itemHTML).join('') + (rest.length ? head('Diğer yazılar') + rest.map(itemHTML).join('') : '')
@@ -743,7 +743,7 @@ function renderPrefs() {
       ${[['auto', 'Oto'], ['light', 'Açık'], ['sepia', 'Sepya'], ['dark', 'Koyu']].map(([k, l]) => `<button data-theme="${k}" class="${readPrefs.theme === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     <div class="pref"><span>Oxford vurgusu</span><div class="seg">
       ${[[0, 'Kapalı'], [1, 'Hepsi'], [2, 'A2+'], [3, 'B1+'], [4, 'B2+'], [5, 'C1']].map(([k, l]) => `<button data-ox="${k}" class="${readPrefs.ox === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-    <div class="legend"><span class="w ox l3">altı çizili</span> Oxford listesinde, seçtiğin seviye ve üstü · <span class="w kn">yeşil zeminli</span> kartlarında var</div>`;
+    <div class="legend"><span class="w ox l3">altı çizili</span> Oxford listesinde, seçtiğin seviye ve üstü · <span class="w kn">mavi zeminli</span> kartlarında var</div>`;
 }
 
 function bindReader() {
@@ -840,11 +840,19 @@ function bindReader() {
     const it = e.target.closest('[data-open]');
     if (it) openArticle(it.dataset.open);
   });
+  // "Link ekle": link kutusu yalnız istenince açılır
+  $('#libAddBtn').addEventListener('click', () => {
+    setReadPane('lib');
+    const box = $('.lib-add');
+    box.classList.toggle('open');
+    if (box.classList.contains('open')) $('#libUrl').focus();
+  });
   $('#libGo').addEventListener('click', () => {
     const v = $('#libUrl').value.trim();
     const m = v.match(/https?:\/\/\S+/);
     if (!m) return toast('Geçerli bir link yapıştır');
     $('#libUrl').value = '';
+    $('.lib-add').classList.remove('open');
     importArticle(m[0]);
   });
 }
