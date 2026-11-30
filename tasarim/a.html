@@ -1,0 +1,216 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lens tasarım — A · Mürekkep</title><link rel="stylesheet" href="fonts.css"><style>
+*{box-sizing:border-box} html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--page);color:var(--ink);font-family:var(--ui);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+svg.i{display:block}
+.intro{max-width:420px;margin:0 auto;padding:28px 20px 8px}
+.intro .back{font-size:14px;color:var(--muted);text-decoration:none}
+.intro h1{margin:10px 0 6px;font:var(--h-intro)}
+.intro p{margin:0 0 12px;line-height:1.5;color:var(--muted);font-size:15px}
+.sw-row{display:flex;gap:8px;margin:14px 0 4px}.sw-row i{width:34px;height:34px;border-radius:10px;border:1px solid rgba(128,128,128,.25)}
+.lbl{max-width:420px;margin:26px auto 8px;padding:0 20px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.frame{position:relative;max-width:420px;height:800px;margin:0 auto;background:var(--bg);overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.scroll{height:100%;overflow:auto;padding:0 18px 150px}
+.tabs{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--tabbg);border-top:1px solid var(--line);padding:8px 0 14px}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;color:var(--muted)}
+.tabs .ti{position:relative}.tabs .on{color:var(--tab-on)}
+.tabs .due{position:absolute;top:-5px;right:-11px;min-width:17px;height:17px;border-radius:9px;background:var(--accent);color:var(--on-accent);font-size:10.5px;display:grid;place-items:center;padding:0 4px}
+.apphead{display:flex;align-items:center;justify-content:space-between;padding:18px 0 14px}
+.apphead .count,.rvhead .count{color:var(--muted);font-size:14px}
+.btn-soft{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:var(--r-pill);background:var(--soft);font-size:14.5px;font-weight:600}
+.seg{display:flex;gap:4px;padding:4px;border-radius:var(--r-m);background:var(--soft);margin-bottom:6px}
+.seg button{flex:1;padding:9px;border-radius:calc(var(--r-m) - 4px);font-weight:600;font-size:15px;color:var(--muted);display:flex;justify-content:center;align-items:center;gap:6px}
+.seg .on{background:var(--surface);color:var(--ink);box-shadow:var(--seg-shadow)}
+.cnt{font-style:normal;font-size:11px;background:var(--accent);color:var(--on-accent);border-radius:9px;padding:1px 6px}
+.sec{margin:22px 0 10px;font-size:13px;font-weight:600;color:var(--muted)}
+.site{font-size:12.5px;color:var(--muted);margin-bottom:5px}
+.hero{background:var(--surface);border-radius:var(--r-l);padding:18px;border:var(--card-border);box-shadow:var(--card-shadow)}
+.hero h3{margin:0 0 14px;font:var(--h-card);line-height:1.22}
+.prog{height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-bottom:12px}.prog span{display:block;height:100%;background:var(--accent)}
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;color:var(--muted)}
+.meta .left{margin-right:auto}
+.tag{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:var(--r-pill);background:var(--soft);font-size:12px;color:var(--ink2)}
+.tag.lvl{font-weight:700;background:var(--lvl-bg);color:var(--lvl-ink)}
+.tag.known{background:var(--known-bg);color:var(--known-ink)}
+.done,.new{display:inline-flex;align-items:center;gap:3px;font-size:12px;margin-right:auto}.new{color:var(--accent-text);font-weight:600}
+.arts{list-style:none;margin:0;padding:0}
+.arts li{padding:14px 0;border-bottom:1px solid var(--line)}
+.arts h4{margin:0 0 9px;font:var(--h-item);line-height:1.3}
+/* okuyucu */
+.rbar{position:absolute;top:0;left:0;right:0;z-index:2;display:flex;align-items:center;gap:6px;padding:10px 10px 12px;background:var(--r-bg);border-bottom:1px solid var(--line)}
+.rsite{flex:1;color:var(--muted);font-size:14px}
+.ib{width:40px;height:40px;display:grid;place-items:center;border-radius:50%}.ib.aa{font-weight:700;font-size:18px}
+.ib.round{background:var(--soft);width:38px;height:38px}
+.rprog{position:absolute;left:0;right:0;bottom:-1px;height:2px}.rprog span{display:block;height:100%;background:var(--accent)}
+.rscroll{background:var(--r-bg);padding-top:66px}
+.rbody{font-family:var(--read);font-size:19px;line-height:1.62;color:var(--r-ink)}
+.rbody h1{font:var(--h-read);margin:6px 0 8px;letter-spacing:-.01em}
+.rbody h2{font-size:20px;margin:22px 0 4px}
+.rmeta{font-family:var(--ui);font-size:13px;color:var(--muted)}
+.rbody p{margin:0 0 16px}
+u.ox{text-decoration:none;background-image:var(--ox-line);background-repeat:no-repeat;background-position:0 100%;background-size:100% var(--ox-th);padding-bottom:1px}
+u.ox.sel{background:var(--sel-bg);border-radius:4px;box-shadow:0 0 0 2px var(--sel-bg)}
+mark.kn{background:var(--known-bg);color:inherit;border-radius:4px;padding:0 2px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--sheet-bg);border-radius:22px 22px 0 0;padding:10px 18px 22px;box-shadow:0 -10px 40px rgba(0,0,0,.18);border-top:var(--sheet-border)}
+.grab{width:38px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
+.shead{display:flex;align-items:flex-start;gap:6px}.shead>div{flex:1}
+.sw{font:var(--h-word);margin-bottom:6px}
+.oxline{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.oxline b,.cm b{color:var(--lvl-ink);background:var(--lvl-bg);padding:1px 6px;border-radius:5px;font-size:12px}
+.oxb{font-size:11.5px;font-weight:600;padding:2px 7px;border-radius:5px;border:1px solid var(--ox-col);color:var(--ox-col)}
+.smean{margin:14px 0 10px;font-size:18px;font-weight:600}
+.seen{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:var(--r-s);background:var(--soft);font-size:14px;color:var(--ink2);margin-bottom:14px}
+.seen>span:nth-child(2){flex:1}
+.primary{background:var(--btn);color:var(--on-btn);border-radius:var(--r-btn);padding:14px;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px}
+.wide{width:100%}
+.tools4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.tools4 button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 0;font-size:12.5px;color:var(--ink2);border-radius:var(--r-s)}
+/* tekrar */
+.rvhead{display:flex;align-items:baseline;justify-content:space-between;padding:18px 0 10px}
+.rvhead .count b{color:var(--ink)}
+.rvprog{height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-bottom:16px}.rvprog span{display:block;height:100%;background:var(--accent)}
+.rv{padding-bottom:230px}
+.rcard{background:var(--surface);border-radius:var(--r-l);padding:20px 18px;border:var(--card-border);box-shadow:var(--card-shadow)}
+.kind{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.term{display:flex;align-items:center;justify-content:space-between;margin:4px 0 8px;font:var(--h-term)}
+.src{margin:16px 0;padding:12px 14px;border-left:var(--quote-bar);background:var(--quote-bg);border-radius:var(--r-quote);font-family:var(--read);font-size:16px;line-height:1.5}
+.src mark{background:var(--known-bg);color:inherit;padding:0 2px;border-radius:3px;font-weight:600}
+.src cite{display:flex;align-items:center;gap:4px;margin-top:8px;font-style:normal;font-family:var(--ui);font-size:12.5px;color:var(--muted)}
+.answer{border-top:1px solid var(--line);padding-top:14px}
+.meaning{font:var(--h-mean);color:var(--mean-ink)}
+.pos{font-size:13px;color:var(--muted);margin:3px 0 8px}
+.answer p{margin:0;font-size:15px;line-height:1.55;color:var(--ink2)}
+.subh{margin:16px 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.ex{padding:9px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.45}
+.ex .tr{display:block;color:var(--muted);font-size:14px;margin-top:2px}
+.chips{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}.chips span{padding:4px 10px;border-radius:var(--r-pill);background:var(--soft);font-size:13px}
+.grades{position:absolute;left:0;right:0;bottom:70px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px 14px;background:var(--grade-bg);border-top:1px solid var(--line)}
+.grades button{padding:10px 0 8px;border-radius:var(--r-btn);font-weight:700;font-size:14.5px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.grades small{font-weight:500;font-size:11.5px;opacity:.75}
+/* kartlar */
+.search input{width:100%;padding:12px 14px;border-radius:var(--r-m);border:1px solid var(--line);background:var(--surface);font:inherit;font-size:15px;color:var(--ink)}
+.notice{display:flex;justify-content:space-between;align-items:center;margin:12px 0 6px;font-size:13.5px;color:var(--muted)}
+.notice button{font-weight:700;color:var(--accent-text);font-size:13.5px}
+.clist{list-style:none;margin:0;padding:0}
+.clist li{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:6px 10px;padding:13px 0;border-bottom:1px solid var(--line)}
+.ct{font:var(--h-item);font-size:18px;margin-bottom:5px}
+.cm{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.pend{color:var(--accent-text);font-weight:600}
+.kindt{font-style:italic}
+.eye{display:inline-flex;align-items:center;gap:3px}
+.clist time{font-size:12.5px;color:var(--muted)}
+.trash{color:var(--muted);opacity:.55;padding:6px}
+.cdetail{grid-column:1/-1}
+.cdetail .src{margin:8px 0 10px}
+.crow{display:flex;justify-content:space-between;align-items:center}
+
+:root{--page:#E9EBEF;--bg:#F4F5F7;--surface:#fff;--ink:#16213B;--ink2:#36405A;--muted:#6B7387;--line:#DDE1E8;--soft:#E8EBF0;
+--accent:#D9481F;--on-accent:#fff;--accent-text:#B83A14;--btn:#16213B;--on-btn:#fff;--tab-on:#16213B;--tabbg:#F4F5F7;
+--ui:'Instrument Sans Variable',system-ui,sans-serif;--read:'Newsreader Variable',Georgia,serif;
+--h-intro:600 30px/1.1 'Newsreader Variable',serif;--h-card:600 21px 'Newsreader Variable',serif;--h-item:600 17.5px 'Newsreader Variable',serif;
+--h-read:600 32px/1.12 'Newsreader Variable',serif;--h-word:600 30px/1 'Newsreader Variable',serif;--h-term:600 34px/1.1 'Newsreader Variable',serif;--h-mean:600 21px/1.3 'Instrument Sans Variable',sans-serif;
+--r-s:8px;--r-m:12px;--r-l:16px;--r-pill:999px;--r-btn:10px;--r-quote:0;
+--card-border:1px solid #E3E6EC;--card-shadow:none;--seg-shadow:0 1px 2px rgba(22,33,59,.12);
+--lvl-bg:#16213B;--lvl-ink:#fff;--known-bg:#DCE7FA;--known-ink:#1F4FA8;--ox-col:#2E6BD6;
+--r-bg:#FBFBFA;--r-ink:#1B2233;--ox-line:linear-gradient(#2E6BD6,#2E6BD6);--ox-th:1.5px;--sel-bg:#DCE7FA;
+--sheet-bg:#fff;--sheet-border:0;--quote-bar:3px solid #16213B;--quote-bg:transparent;--mean-ink:#16213B;--grade-bg:#F4F5F7}
+.brand{font:italic 600 30px 'Newsreader Variable',serif;letter-spacing:-.02em}
+.title{font:600 30px 'Newsreader Variable',serif}
+.btn-soft{background:transparent;border:1px solid var(--ink)}
+.hero{border:0;border-top:3px solid var(--ink);border-radius:0;padding:14px 0 0;background:transparent}
+.rcard{border:0;background:transparent;padding:4px 0}
+.src{padding:2px 0 2px 14px;font-style:italic}
+.grades{gap:0;padding:10px 14px 12px}
+.grades button{border:1px solid var(--ink);border-radius:0;margin-left:-1px}
+.grades button:first-child{border-radius:10px 0 0 10px}.grades button:last-child{border-radius:0 10px 10px 0}
+.grades .g0{color:#B83A14}.grades .g3{background:var(--ink);color:#fff}
+.seg{background:transparent;border-bottom:1px solid var(--line);border-radius:0;padding:0;gap:18px}
+.seg button{flex:0;padding:10px 0;border-radius:0;font-size:16px}
+.seg .on{background:transparent;box-shadow:inset 0 -2px 0 var(--accent)}
+.tag.known{background:transparent;padding:0;color:var(--known-ink)}.tag{background:transparent;padding:0}
+.tag.lvl{padding:1px 6px;border-radius:4px}
+.sheet{border-radius:16px 16px 0 0}
+</style></head><body>
+<div class="intro"><a class="back" href="./">← Tüm yönler</a><h1>A · Mürekkep</h1><p>Okumayı merkeze alan sakin, editoryal bir dil. Serif başlıklar, soğuk kâğıt beyazı, mürekkep lacivert. Tek canlı renk (kızıl) yalnız ilerleme ve önemli işaretlerde. Kutular yerine ince çizgiler.</p><div class="sw-row"><i style="background:#F4F5F7"></i><i style="background:#FFFFFF"></i><i style="background:#16213B"></i><i style="background:#D9481F"></i><i style="background:#2E6BD6"></i></div></div>
+<div class="lbl">Kütüphane</div><div class="frame">
+<div class="scroll">
+  <header class="apphead"><span class="brand">Lens</span><button class="btn-soft"><span data-icon="link" data-size="17"></span>Link ekle</button></header>
+  <div class="seg"><button class="on">Kütüphanem</button><button>Keşfet<i class="cnt">12</i></button></div>
+  <div class="sec">Kaldığın yer</div>
+  <article class="hero">
+    <div class="site">reuters.com · 3 dk</div>
+    <h3>Markets rally as central banks signal a slower pace of rate cuts</h3>
+    <div class="prog"><span style="width:40%"></span></div>
+    <div class="meta"><span class="left">%40 okundu</span><span class="tag lvl">C1</span><span class="tag">22 zor kelime</span><span class="tag known"><span data-icon="cards" data-size="13"></span>3 kartın</span></div>
+  </article>
+  <div class="sec">Diğer yazılar</div>
+  <ul class="arts">
+    <li><div class="site">bleepingcomputer.com · 6 dk</div><h4>Hackers abuse AI framework to breach dozens of cloud tenants</h4>
+      <div class="meta"><span class="done"><span data-icon="check" data-size="13"></span>Bitti</span><span class="tag lvl">C1</span><span class="tag known"><span data-icon="cards" data-size="13"></span>1 kartın</span></div></li>
+    <li><div class="site">theguardian.com · 8 dk</div><h4>The quiet revival of the British high street</h4>
+      <div class="meta"><span class="new">Yeni</span><span class="tag lvl">C1+</span><span class="tag">2 zor kelime</span></div></li>
+    <li><div class="site">bbc.com · 4 dk</div><h4>Apple says it will replace iPhone handsets with screen problems</h4>
+      <div class="meta"><span class="new">Yeni</span><span class="tag lvl">B2</span><span class="tag">9 zor kelime</span></div></li>
+  </ul>
+</div>
+<nav class="tabs"><button class=""><span class="ti"><span data-icon="review" data-size="22"></span><b class="due">2</b></span>Tekrar</button><button class="on"><span class="ti"><span data-icon="read" data-size="22"></span></span>Oku</button><button class=""><span class="ti"><span data-icon="plus" data-size="22"></span></span>Ekle</button><button class=""><span class="ti"><span data-icon="cards" data-size="22"></span></span>Kartlar</button><button class=""><span class="ti"><span data-icon="settings" data-size="22"></span></span>Ayarlar</button></nav></div><div class="lbl">Okuyucu + kelime paneli (Oxford vurgusu C1 seçili)</div><div class="frame">
+<div class="rbar"><button class="ib"><span data-icon="back" data-size="22"></span></button><span class="rsite">reuters.com</span>
+  <button class="ib aa">Aa</button><button class="ib"><span data-icon="listen" data-size="22"></span></button><div class="rprog"><span style="width:40%"></span></div></div>
+<div class="scroll rscroll"><article class="rbody">
+  <div class="rmeta">reuters.com · 27 Kasım 2026 · 3 dk</div>
+  <h1>Markets rally as central banks signal a slower pace of rate cuts</h1>
+  <div class="rmeta">By Jane Doe</div>
+  <h2>Investors weigh inflation data</h2>
+  <p>Stocks climbed on Monday as investors weighed the latest inflation figures and central bank signals, with technology shares leading the advance.</p>
+  <p>Analysts said the <u class="ox">rally</u> was <u class="ox sel">fragile</u>, <mark class="kn">notwithstanding</mark> the strong <u class="ox">earnings</u> season, because bond <u class="ox">yields</u> remained <u class="ox">elevated</u> and the <u class="ox">outlook</u> for consumer spending was uncertain.</p>
+  <p>The economy proved more resilient than expected, but policymakers warned they would not <mark class="kn">compromise</mark> on their inflation target.</p>
+  <p>Many investors gave up on <u class="ox">defensive</u> sectors and moved back into growth stocks, a shift that <u class="ox">accelerated</u> in the final hour of trading.</p>
+</article></div>
+<div class="sheet">
+  <div class="grab"></div>
+  <div class="shead"><div><div class="sw">fragile</div><div class="oxline"><span class="oxb">Oxford 5000</span><b>C1</b><span>adj.</span></div></div>
+    <button class="ib round"><span data-icon="speak" data-size="18"></span></button><button class="ib"><span data-icon="close" data-size="20"></span></button></div>
+  <div class="smean">kırılgan, her an bozulabilecek</div>
+  <div class="seen"><span data-icon="eye" data-size="16"></span>Daha önce 1 yerde gördün<span data-icon="chevron" data-size="16"></span></div>
+  <button class="primary wide"><span data-icon="plus" data-size="18"></span>Kart yap</button>
+  <div class="tools4"><button><span data-icon="phrase" data-size="20"></span>Kalıp seç</button><button><span data-icon="dict" data-size="20"></span>Sözlük</button><button><span data-icon="translate" data-size="20"></span>Çevir</button><button><span data-icon="play" data-size="20"></span>Dinle</button></div>
+</div></div><div class="lbl">Tekrar — cevap açık, not düğmeleri hep görünür</div><div class="frame">
+<div class="scroll rv">
+  <header class="rvhead"><span class="title">Tekrar</span><span class="count"><b>1</b> / 2 bugün</span></header>
+  <div class="rvprog"><span style="width:50%"></span></div>
+  <div class="rcard">
+    <div class="kind">Kelime</div>
+    <div class="term"><span>compromise</span><button class="ib round"><span data-icon="speak" data-size="18"></span></button></div>
+    <div class="oxline"><span class="oxb">Oxford 5000</span><b>C1</b><span>n., v.</span></div>
+    <blockquote class="src">It was used in the October ConnectWise supply-chain <mark>compromise</mark>, which exposed Microsoft 365 customer environments.
+      <cite>FBI Dallas · X <span data-icon="external" data-size="13"></span></cite></blockquote>
+    <div class="answer">
+      <div class="meaning">güvenlik ihlali, sızma; uzlaşma</div>
+      <div class="pos">isim</div>
+      <p>Bu bağlamda bir bilgisayar sisteminin ya da ağın güvenliğinin aşılması, yetkisiz erişime açılması anlamında kullanılıyor. Genel kullanımda ise iki tarafın karşılıklı taviz vererek anlaşması demek.</p>
+    </div>
+    <div class="subh">Örnekler</div>
+    <div class="ex">The recent security compromise exposed sensitive customer data.<span class="tr">Son güvenlik ihlali hassas müşteri verilerini açığa çıkardı.</span></div>
+    <div class="ex">Both sides had to make a compromise to reach an agreement.<span class="tr">İki taraf da anlaşmak için uzlaşmak zorunda kaldı.</span></div>
+    <div class="chips"><span>breach</span><span>hack</span><span>concession</span></div>
+  </div>
+</div>
+<div class="grades"><button class="g0">Bilmedim<small>1 dk</small></button><button class="g1">Zor<small>2 gün</small></button><button class="g2">İyi<small>4 gün</small></button><button class="g3">Kolay<small>9 gün</small></button></div>
+<nav class="tabs"><button class="on"><span class="ti"><span data-icon="review" data-size="22"></span><b class="due">2</b></span>Tekrar</button><button class=""><span class="ti"><span data-icon="read" data-size="22"></span></span>Oku</button><button class=""><span class="ti"><span data-icon="plus" data-size="22"></span></span>Ekle</button><button class=""><span class="ti"><span data-icon="cards" data-size="22"></span></span>Kartlar</button><button class=""><span class="ti"><span data-icon="settings" data-size="22"></span></span>Ayarlar</button></nav></div><div class="lbl">Kartlar</div><div class="frame">
+<div class="scroll">
+  <header class="apphead"><span class="title">Kartlar</span><span class="count">5 kart</span></header>
+  <div class="search"><input placeholder="Kartlarda ara…"></div>
+  <div class="notice"><span>1 kart AI'dan bekliyor</span><button>Tekrar dene</button></div>
+  <ul class="clist">
+    <li><div class="cmain"><div class="ct">resilient</div><div class="cm"><span class="pend">AI bekliyor</span></div></div><time>Bugün</time><button class="trash"><span data-icon="trash" data-size="17"></span></button></li>
+    <li><div class="cmain"><div class="ct">urging</div><div class="cm"><span class="oxb">Oxford 3000</span><b>B2</b><span>v. · “urge”</span><span class="eye"><span data-icon="eye" data-size="13"></span>1</span></div></div><time>28 Kas</time><button class="trash"><span data-icon="trash" data-size="17"></span></button></li>
+    <li class="open"><div class="cmain"><div class="ct">compromise</div><div class="cm"><span class="oxb">Oxford 5000</span><b>C1</b><span>n., v.</span><span class="eye"><span data-icon="eye" data-size="13"></span>4</span></div></div><time>21 Kas</time><button class="trash"><span data-icon="trash" data-size="17"></span></button>
+      <div class="cdetail"><blockquote class="src">The #FBI issued a FLASH advisory. It was used in the October ConnectWise supply-chain <mark>compromise</mark>, which exposed Microsoft 365 customer environments.<cite>FBI Dallas · X <span data-icon="external" data-size="13"></span></cite></blockquote>
+        <div class="crow"><button class="btn-soft"><span data-icon="dict" data-size="17"></span>Sözlük</button><button class="ib round more"><span data-icon="down" data-size="20"></span></button></div></div></li>
+    <li><div class="cmain"><div class="ct">give up on</div><div class="cm"><span class="kindt">phrasal verb</span></div></div><time>25 Kas</time><button class="trash"><span data-icon="trash" data-size="17"></span></button></li>
+    <li><div class="cmain"><div class="ct">notwithstanding</div><div class="cm"><span class="eye"><span data-icon="eye" data-size="13"></span>1</span></div></div><time>10 Kas</time><button class="trash"><span data-icon="trash" data-size="17"></span></button></li>
+  </ul>
+</div>
+<nav class="tabs"><button class=""><span class="ti"><span data-icon="review" data-size="22"></span><b class="due">2</b></span>Tekrar</button><button class=""><span class="ti"><span data-icon="read" data-size="22"></span></span>Oku</button><button class=""><span class="ti"><span data-icon="plus" data-size="22"></span></span>Ekle</button><button class="on"><span class="ti"><span data-icon="cards" data-size="22"></span></span>Kartlar</button><button class=""><span class="ti"><span data-icon="settings" data-size="22"></span></span>Ayarlar</button></nav></div><div style="height:40px"></div>
+<script src="../icons.js"></script><script>hydrateIcons()</script></body></html>
