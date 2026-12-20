@@ -11,6 +11,7 @@ const SHELL = [
   './reader.js?v=56',
   './sources.js?v=56',
   './reader-extras.js?v=56',
+  './book.js?v=56',
   './discover.js?v=56',
   './icons.js?v=56',
   './readability.js?v=56',

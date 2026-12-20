@@ -16,6 +16,8 @@
     <h1 id="title">Oku</h1>
     <span id="netBadge" class="badge" hidden>Çevrimdışı</span>
     <button id="libAddBtn" class="top-act"><span data-icon="link" data-size="17"></span>Link ekle</button>
+    <button id="libBookBtn" class="top-act"><span data-icon="read" data-size="17"></span>Kitap</button>
+    <input id="bookFile" type="file" accept=".epub,application/epub+zip" hidden>
   </header>
 
   <div id="clipBanner" class="clipbanner" hidden>
@@ -79,11 +81,13 @@
       <div class="r-bar">
         <button id="rBack" class="r-btn" aria-label="Geri"><span data-icon="back" data-size="22"></span></button>
         <span id="readerSite" class="r-site"></span>
+        <button id="rTocBtn" class="r-btn" aria-label="İçindekiler" hidden><span data-icon="article" data-size="21"></span></button>
         <button id="rAa" class="r-btn r-aa" aria-label="Yazı ayarları">Aa</button>
         <button id="rListen" class="r-btn" aria-label="Sesli oku"><span data-icon="listen" data-size="22"></span></button>
         <div class="r-prog"><span id="rProgress"></span></div>
       </div>
       <div id="rPrefs" class="r-prefs" hidden></div>
+      <div id="rToc" class="r-prefs r-toc" hidden></div>
       <article id="readerBody" class="r-body"></article>
     </section>
 
@@ -180,6 +184,7 @@
   <script src="reader.js?v=56"></script>
   <script src="sources.js?v=56"></script>
   <script src="reader-extras.js?v=56"></script>
+  <script src="book.js?v=56"></script>
   <script src="discover.js?v=56"></script>
   <script src="app.js?v=56"></script>
 </body>

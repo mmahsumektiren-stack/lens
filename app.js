@@ -115,11 +115,12 @@ const DB = {
   open() {
     if (this._db) return Promise.resolve(this._db);
     return new Promise((res, rej) => {
-      const r = indexedDB.open(IS_DEV ? 'lens-capture-dev' : 'lens-capture', 2);
+      const r = indexedDB.open(IS_DEV ? 'lens-capture-dev' : 'lens-capture', 3);
       r.onupgradeneeded = () => {
         const db = r.result;
         if (!db.objectStoreNames.contains('cards')) db.createObjectStore('cards', { keyPath: 'id' });
         if (!db.objectStoreNames.contains('articles')) db.createObjectStore('articles', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('books')) db.createObjectStore('books', { keyPath: 'id' });
       };
       r.onsuccess = () => res((this._db = r.result));
       r.onerror = () => rej(r.error);
@@ -447,7 +448,7 @@ function show(view) {
   $$('.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
   $('#title').textContent = TITLES[view];
   document.body.classList.toggle('reading', view === 'reader');
-  $('#libAddBtn').hidden = view !== 'read';
+  $('#libAddBtn').hidden = $('#libBookBtn').hidden = view !== 'read';
   if (view !== 'reader' && typeof closeSheet === 'function') { closeSheet(); stopReadAloud(); }
   if (view === 'read') { setReadPane(readReturn || 'lib'); readReturn = null; renderDiscover(); renderLibrary().then(drawDiscList); }
   if (view === 'review') renderReview();
@@ -1203,6 +1204,7 @@ function handleLaunchParams() {
   hydrateIcons();
   bind();
   bindReader();
+  bindBooks();
   bindDiscover();
   bindSourceSettings();
   $('#netBadge').hidden = navigator.onLine;

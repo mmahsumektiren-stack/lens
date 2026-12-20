@@ -604,3 +604,24 @@ html.dev body::after {
 .foot { display: flex; gap: var(--s2); }
 .foot-btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: var(--s2) var(--s3); border-radius: var(--r-pill); background: none; border: 1px solid var(--line); color: var(--muted); font-size: var(--fs-2); font-weight: 600; }
 .foot-btn.on { color: var(--text); border-color: var(--text); }
+
+/* e-kitap (EPUB) */
+.lib-item .lib-cover { width: 52px; height: 76px; object-fit: cover; border-radius: 4px; flex: none; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
+.lib-cover-x { display: grid; place-items: center; color: var(--muted); }
+.lib-ch { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-act + .top-act { margin-left: var(--s2); }
+.r-book { margin-bottom: 2px; }
+.r-chnav { margin: 32px 0 var(--s2); display: grid; gap: var(--s3); font-family: var(--sans); }
+.r-chnav .primary { flex-direction: column; gap: 2px; border-radius: var(--r-m); }
+.r-chnav .primary .sub { color: inherit; opacity: .75; font-weight: 400; font-size: var(--fs-2); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.r-chnav > .sub { text-align: center; color: var(--r-muted); }
+.r-chnav-row { display: flex; gap: var(--s2); }
+.r-chnav-row .ghost { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: none; color: var(--r-text); box-shadow: inset 0 0 0 1px var(--r-line); }
+.r-toc { max-height: 70vh; overflow-y: auto; gap: 0; font-family: var(--sans); }
+.toc-h { font: 600 var(--fs-3)/1.3 var(--serif); color: var(--r-text); padding-bottom: var(--s2); }
+.toc { list-style: none; margin: 0; padding: 0; counter-reset: toc; }
+.toc li { display: flex; align-items: center; gap: var(--s2); padding: 11px 0; border-top: 1px solid var(--r-line); color: var(--r-text); font-size: var(--fs-2); cursor: pointer; }
+.toc li span { flex: 1; min-width: 0; }
+.toc li.on { font-weight: 700; box-shadow: inset 3px 0 0 var(--accent); padding-left: 10px; }
+.toc li.done { color: var(--r-muted); }
+#libAddBtn { margin-left: auto; }

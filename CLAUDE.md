@@ -54,13 +54,14 @@ Keşfet akışını saatlik yapmak · pano/seçim kartlarına kaynak bağlantıs
 ## Mimari
 
 Build yok: düz HTML/CSS/JS. Script sırası `index.html`'de: icons.js, readability.js, page-extract.js, reader.js, sources.js,
-reader-extras.js, discover.js, app.js (hepsi global fonksiyonlar; aynı adla iki `const` tanımlama → sayfa çöker, test bunu yakalar).
+reader-extras.js, book.js, discover.js, app.js (hepsi global fonksiyonlar; aynı adla iki `const` tanımlama → sayfa çöker, test bunu yakalar).
 
 | Dosya | Görev |
 |---|---|
-| `app.js` | Durum, depolama (`store` localStorage `lens.`/`lensdev.`), IndexedDB `DB` (`cards`, `articles`), Ekle, Kartlar, Tekrar (SRS), Ayarlar, Gemini (`geminiJSON`, model sırası + kota bloğu, temel kart yedeği), paylaşım girişi `handleLaunchParams`, servis günlüğü `logSvc` |
+| `app.js` | Durum, depolama (`store` localStorage `lens.`/`lensdev.`), IndexedDB `DB` (`cards`, `articles`, `books`), Ekle, Kartlar, Tekrar (SRS), Ayarlar, Gemini (`geminiJSON`, model sırası + kota bloğu, temel kart yedeği), paylaşım girişi `handleLaunchParams`, servis günlüğü `logSvc` |
 | `reader.js` | Oxford (`loadOxford`, `oxLookup`, `lemmaCandidates`, rozetler), yazı içe aktarma (Jina/Readability/telefon/Reddit), kütüphane, okuyucu, kelime paneli |
 | `reader-extras.js` | Sözlükler, sürükleyerek kalıp seçme, yazı sonu özeti, zorluk etiketi, "başka yerlerde gördün" (sightings), Gemini kalıp bulma, panelde "gördüğün yerler" |
+| `book.js` | E-kitap (EPUB): kütüphanesiz ZIP okuma (`DecompressionStream`), OPF/nav/ncx → bölümler. Her bölüm `articles`'ta yazı olarak (`bookId`, `ch`; 6000 kelimeden uzunsa parçalanır), kitap bilgisi IndexedDB `books` deposunda (DB sürüm 3). Kütüphanede "Kitaplarım", okuyucuda içindekiler + sonraki bölüm. DRM'li kitap ve iç resimler yok |
 | `sources.js` | Engel sayfası tespiti, Reddit yardımcıları, Lens Seçim intent bağlantıları |
 | `discover.js` | Keşfet akışı (`feed` dalındaki `feed.json`, `tools/feeds.py` 3 saatte bir) |
 | `page-extract.js` | Readability → blok listesi (PWA ve Android FetchActivity ortak) |

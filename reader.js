@@ -408,9 +408,11 @@ async function importTextArticle(text, title = '', url = '') {
 async function renderLibrary() {
   await loadArticles();
   // eski sürümlerde yazı sanılıp kaydedilmiş engel sayfalarını temizle
-  for (const a of articles.filter((x) => looksBlocked(x.title, x.blocks))) await DB.del(a.id, 'articles');
-  articles = articles.filter((x) => !looksBlocked(x.title, x.blocks));
-  const list = articles.slice().sort((a, b) => (b.lastOpened || b.createdAt) - (a.lastOpened || a.createdAt));
+  for (const a of articles.filter((x) => !x.bookId && looksBlocked(x.title, x.blocks))) await DB.del(a.id, 'articles');
+  articles = articles.filter((x) => x.bookId || !looksBlocked(x.title, x.blocks));
+  await loadBooks();
+  const bookList = books.slice().sort((a, b) => (b.lastOpened || b.createdAt) - (a.lastOpened || a.createdAt));
+  const list = articles.filter((a) => !a.bookId).sort((a, b) => (b.lastOpened || b.createdAt) - (a.lastOpened || a.createdAt));
   await ensureDifficulty(list);
   await loadOxford();
   const itemHTML = (a) => `
@@ -427,7 +429,9 @@ async function renderLibrary() {
   const going = list.filter((a) => a.progress > 0.02 && a.progress < 0.97);
   const rest = list.filter((a) => !going.includes(a));
   const head = (t) => `<li class="lib-h">${t}</li>`;
-  $('#libList').innerHTML = !list.length ? emptyHTML({ ico: 'article', title: 'Kütüphanen boş', text: 'Chrome’da bir sayfayı ⋮ → Paylaş → <b>Lens</b> ile gönder, <b>Link ekle</b> ile yapıştır ya da Keşfet’ten bir yazı seç.',
+  const booksHTML = bookList.length ? head('Kitaplarım') + bookList.map(bookItemHTML).join('') + (list.length ? head(going.length ? 'Okumaya devam et' : 'Yazılar') : '') : '';
+  if (bookList.length) { $('#libList').innerHTML = booksHTML + (going.length ? going.map(itemHTML).join('') + (rest.length ? head('Diğer yazılar') + rest.map(itemHTML).join('') : '') : list.map(itemHTML).join('')); return; }
+  $('#libList').innerHTML = !list.length ? emptyHTML({ ico: 'article', title: 'Kütüphanen boş', text: 'Chrome’da bir sayfayı ⋮ → Paylaş → <b>Lens</b> ile gönder, <b>Link ekle</b> ile yapıştır, <b>Kitap</b> ile telefonundaki bir EPUB kitabı aç ya da Keşfet’ten bir yazı seç.',
       action: actionHTML({ label: 'Keşfet’e göz at', ico: 'read', id: 'emptyDisc' }) })
     : going.length
     ? head('Okumaya devam et') + going.map(itemHTML).join('') + (rest.length ? head('Diğer yazılar') + rest.map(itemHTML).join('') : '')
@@ -455,6 +459,7 @@ async function openArticle(id) {
   if (!articles.length) await loadArticles();
   const a = articles.find((x) => x.id === id) || tempArticles.get(id);
   if (!a) return show('read');
+  if (a.bookId && !books.length) await loadBooks();
   rd.art = a;
   rd.sel = null;
   a.lastOpened = now();
@@ -463,6 +468,9 @@ async function openArticle(id) {
   if (history.state?.reader !== a.id) history.pushState({ reader: a.id }, '');
   applyReadPrefs();
   $('#readerSite').textContent = a.site;
+  $('#rTocBtn').hidden = !a.bookId;
+  $('#rToc').hidden = true;
+  noteBookChapter(a);
   renderArticle();
   requestAnimationFrame(() => window.scrollTo(0, a.scrollY || 0));
   recordSightings(a).catch(() => {});
@@ -507,12 +515,13 @@ function renderArticle() {
   }
   $('#readerBody').innerHTML = `
     <header class="r-head">
-      <div class="r-meta">${esc(a.site)}${date ? ' · ' + esc(date) : ''} · ${a.minutes} dk</div>
+      ${a.bookId ? bookHeadHTML(a) : `<div class="r-meta">${esc(a.site)}${date ? ' · ' + esc(date) : ''} · ${a.minutes} dk</div>`}
       <h1 class="r-title">${textHTML(a.title = cleanTitle(a.title), -1)}</h1>
       ${a.byline ? `<div class="r-meta">${esc(a.byline)}</div>` : ''}
     </header>
     ${a.image && !a.blocks.some((x) => x.t === 'img') ? `<img class="r-img" src="${esc(a.image)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
     <div class="r-text">${parts.join('')}</div>
+    ${bookNavHTML(a)}
     <section class="r-sum r-ph" id="rPh"${phrasesHTML(a) ? '' : ' hidden'}>${phrasesHTML(a)}</section>
     <section class="r-sum" id="rSum">${endSummaryHTML(a)}</section>
     <footer class="r-end">${a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener">Orijinal sayfa ${icon('external', 14)}</a>` : ''}</footer>`;
@@ -799,7 +808,7 @@ function bindReader() {
   $('#rAa').addEventListener('click', () => {
     const p = $('#rPrefs');
     p.hidden = !p.hidden;
-    if (!p.hidden) renderPrefs();
+    if (!p.hidden) { $('#rToc').hidden = true; renderPrefs(); }
   });
   $('#rPrefs').addEventListener('click', (e) => {
     const b = e.target.closest('button');
@@ -830,6 +839,10 @@ function bindReader() {
 
   // kütüphane
   $('#libList').addEventListener('click', async (e) => {
+    const bd = e.target.closest('[data-del-book]');
+    if (bd) { e.stopPropagation(); return deleteBook(bd.dataset.delBook); }
+    const bk = e.target.closest('[data-book]');
+    if (bk) return openBook(bk.dataset.book);
     const del = e.target.closest('[data-del]');
     if (del) {
       e.stopPropagation();
