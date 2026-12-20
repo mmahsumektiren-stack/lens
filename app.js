@@ -447,8 +447,8 @@ function show(view) {
   $$('.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
   $('#title').textContent = TITLES[view];
   document.body.classList.toggle('reading', view === 'reader');
-  $('#libAddBtn').hidden = view !== 'read';
-  if (view !== 'reader' && typeof closeSheet === 'function') { closeSheet(); stopReadAloud(); }
+  $('#libAddBtn').hidden = $('#bookAddBtn').hidden = view !== 'read';
+  if (view !== 'reader' && typeof closeSheet === 'function') { closeSheet(); stopReadAloud(); bookSavePos(); }
   if (view === 'read') { setReadPane(readReturn || 'lib'); readReturn = null; renderDiscover(); renderLibrary().then(drawDiscList); }
   if (view === 'review') renderReview();
   if (view === 'list') { renderList(); if (!articles.length) loadArticles().then(() => { if (articles.length && currentView === 'list') renderList(); }); }
@@ -654,7 +654,7 @@ function detailHTML(c) {
       `<div class="ex"><div>${esc(x.en)} <button class="speak" data-speak="${esc(x.en)}" aria-label="Sesli oku">${icon('speak', 16)}</button></div><div class="tr">${esc(x.tr)}</div></div>`).join('')}</div>` : ''}
     ${(a.synonyms || []).length ? `<div class="chips">${a.synonyms.map((s) => `<span class="chip">${esc(s)}</span>`).join('')}</div>` : ''}
     ${sightingsHTML(c)}
-    ${c.source ? `<a class="sub" href="${esc(c.source)}" target="_blank" rel="noopener">${c.article ? icon('article', 16) + ' ' + esc(c.article.title) + ' · ' + esc(c.article.site) : 'Kaynağa git'} ${icon('external', 14)}</a>` : ''}`;
+    ${c.source ? `<a class="sub" href="${esc(c.source)}" target="_blank" rel="noopener">${c.article ? icon('article', 16) + ' ' + esc(c.article.title) + ' · ' + esc(c.article.site) : 'Kaynağa git'} ${icon('external', 14)}</a>` : c.article && !c.tweet ? `<span class="sub">${icon('book', 16)} ${esc(c.article.title)} · ${esc(c.article.site)}</span>` : ''}`;
 }
 
 // Kartlar ekranında "Türkçe anlamı göster" ile açılan kısım: yalnız anlam/açıklama (örnekler ve geçtiği yerler ayrı)
@@ -696,7 +696,8 @@ function markAll(text, term) {
 }
 function sourceHTML(c) {
   const body = c.tweet ? tweetHTML(c.tweet, markAll(c.tweet.text, c.term)) : c.context && c.context !== c.term ? `<div class="ctx">${markAll(c.context, c.term)}</div>` : '';
-  const link = !c.tweet && c.source ? `<a class="src-link" href="${esc(c.source)}" target="_blank" rel="noopener">${c.article ? icon('article', 14) + `<span>${esc(c.article.title)} · ${esc(c.article.site)}</span>` : `<span>${esc(hostOf(c.source) || 'Kaynağa git')}</span>`}${icon('external', 12)}</a>` : '';
+  const link = !c.tweet && c.source ? `<a class="src-link" href="${esc(c.source)}" target="_blank" rel="noopener">${c.article ? icon('article', 14) + `<span>${esc(c.article.title)} · ${esc(c.article.site)}</span>` : `<span>${esc(hostOf(c.source) || 'Kaynağa git')}</span>`}${icon('external', 12)}</a>`
+    : !c.tweet && c.article ? `<span class="src-link">${icon('book', 14)}<span>${esc(c.article.title)} · ${esc(c.article.site)}</span></span>` : ''; // kitap: bağlantısız
   return body || link ? `<section class="sec"><div class="sec-h"><span>Kaynak</span></div>${body}${link}</section>` : '';
 }
 
@@ -1203,6 +1204,7 @@ function handleLaunchParams() {
   hydrateIcons();
   bind();
   bindReader();
+  bindBook();
   bindDiscover();
   bindSourceSettings();
   $('#netBadge').hidden = navigator.onLine;
