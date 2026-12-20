@@ -408,17 +408,18 @@ async function importTextArticle(text, title = '', url = '') {
 async function renderLibrary() {
   await loadArticles();
   // eski sürümlerde yazı sanılıp kaydedilmiş engel sayfalarını temizle
-  for (const a of articles.filter((x) => looksBlocked(x.title, x.blocks))) await DB.del(a.id, 'articles');
-  articles = articles.filter((x) => !looksBlocked(x.title, x.blocks));
+  const blocked = (x) => x.kind !== 'book' && looksBlocked(x.title, x.blocks);
+  for (const a of articles.filter(blocked)) await DB.del(a.id, 'articles');
+  articles = articles.filter((x) => !blocked(x));
   const list = articles.slice().sort((a, b) => (b.lastOpened || b.createdAt) - (a.lastOpened || a.createdAt));
   await ensureDifficulty(list);
   await loadOxford();
   const itemHTML = (a) => `
     <li class="lib-item" data-open="${a.id}">
-      ${a.image ? `<img src="${esc(a.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
+      ${a.image ? `<img${a.kind === 'book' ? ' class="lib-cover"' : ''} src="${esc(a.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
       <div class="lib-txt">
         <div class="lib-title">${esc(a.title)}</div>
-        <div class="sub">${esc(a.site)} · ${a.minutes} dk${a.progress > 0.97 ? ' · bitti' : a.progress > 0.02 ? ` · %${Math.round(a.progress * 100)}` : ''}</div>
+        <div class="sub">${a.kind === 'book' ? `${esc(a.author || 'Kitap')} · ${a.chapters.length} bölüm` : `${esc(a.site)} · ${a.minutes} dk`}${a.progress > 0.97 ? ' · bitti' : a.progress > 0.02 ? ` · %${Math.round(a.progress * 100)}` : ''}</div>
         ${a.diff || cardHitCount(a) ? `<div class="lib-diff">${a.diff ? diffBadge(a) : ''}${cardHitCount(a) ? ` <span class="hits">${icon('cards', 12)}${cardHitCount(a)} kartın geçiyor</span>` : ''}${a.looked?.length ? ` <span class="sub">· ${a.looked.length} kelimeye baktın</span>` : ''}</div>` : ''}
         <div class="lib-bar"><span style="width:${Math.round((a.progress || 0) * 100)}%"></span></div>
       </div>
@@ -427,7 +428,7 @@ async function renderLibrary() {
   const going = list.filter((a) => a.progress > 0.02 && a.progress < 0.97);
   const rest = list.filter((a) => !going.includes(a));
   const head = (t) => `<li class="lib-h">${t}</li>`;
-  $('#libList').innerHTML = !list.length ? emptyHTML({ ico: 'article', title: 'Kütüphanen boş', text: 'Chrome’da bir sayfayı ⋮ → Paylaş → <b>Lens</b> ile gönder, <b>Link ekle</b> ile yapıştır ya da Keşfet’ten bir yazı seç.',
+  $('#libList').innerHTML = !list.length ? emptyHTML({ ico: 'article', title: 'Kütüphanen boş', text: 'Chrome’da bir sayfayı ⋮ → Paylaş → <b>Lens</b> ile gönder, <b>Link ekle</b> ile yapıştır, <b>Kitap ekle</b> ile EPUB kitap aç ya da Keşfet’ten bir yazı seç.',
       action: actionHTML({ label: 'Keşfet’e göz at', ico: 'read', id: 'emptyDisc' }) })
     : going.length
     ? head('Okumaya devam et') + going.map(itemHTML).join('') + (rest.length ? head('Diğer yazılar') + rest.map(itemHTML).join('') : '')
@@ -448,6 +449,9 @@ function applyReadPrefs() {
   v.style.setProperty('--r-size', readPrefs.size + 'px');
   v.dataset.font = readPrefs.font;
   v.dataset.theme = readPrefs.theme;
+  v.style.setProperty('--bk-lh', store.get('bookLH', 1.6));
+  v.dataset.bfont = store.get('bookFont', 'serif');
+  v.dataset.balign = store.get('bookAlign', 'justify');
 }
 
 async function openArticle(id) {
@@ -462,6 +466,9 @@ async function openArticle(id) {
   show('reader');
   if (history.state?.reader !== a.id) history.pushState({ reader: a.id }, '');
   applyReadPrefs();
+  $('#view-reader').classList.toggle('book', a.kind === 'book');
+  $('#rToc').hidden = a.kind !== 'book';
+  if (a.kind === 'book') return bookOpen(a);
   $('#readerSite').textContent = a.site;
   renderArticle();
   requestAnimationFrame(() => window.scrollTo(0, a.scrollY || 0));
@@ -469,11 +476,10 @@ async function openArticle(id) {
   ensurePhrases(a);
 }
 
-function renderArticle() {
-  const a = rd.art;
+// okuyucu metni: her kelime dokunulabilir <span class="w">; Oxford/kart/kalıp işaretleriyle (yazı ve kitap ortak)
+function readerTextFn(a) {
   const known = knownSet();
   const min = readPrefs.ox;
-  const date = a.published && !isNaN(Date.parse(a.published)) ? new Date(a.published).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   const wordSpan = (raw, b, i, ph) => {
     let cls = 'w' + (ph != null ? ' ph' : '');
     const lw = raw.toLowerCase();
@@ -481,10 +487,17 @@ function renderArticle() {
     else if (min) { const o = oxLookup(lw); if (o && o.level >= min) cls += ' ox l' + o.level; }
     return `<span class="${cls}" data-b="${b}" data-i="${i}">${esc(raw)}</span>`;
   };
-  const textHTML = (text, b) => {
+  return (text, b) => {
     const marks = b >= 0 ? phraseMarks(text, a.phrases) : new Map();
     return tokenize(text).map((t, i) => (t.word ? wordSpan(t.raw, b, i, marks.get(i)) : marks.has(i) && marks.has(i - 1) && marks.has(i + 1) ? `<span class="ph-gap">${esc(t.raw)}</span>` : esc(t.raw))).join('');
   };
+}
+
+function renderArticle() {
+  const a = rd.art;
+  if (a.kind === 'book') return bookRender();
+  const date = a.published && !isNaN(Date.parse(a.published)) ? new Date(a.published).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const textHTML = readerTextFn(a);
   const tnorm = (s) => String(s || '').toLowerCase().replace(/\W+/g, ' ').trim();
   const parts = a.blocks.map((bl, b) => {
     if (bl.t === 'h' && b < 3 && tnorm(bl.text) === tnorm(a.title)) return ''; // başlığın içerikteki kopyası
@@ -548,7 +561,13 @@ function selectionInfo() {
 
 function onReaderTap(e) {
   const w = e.target.closest('.w');
-  if (!w) { if (!e.target.closest('#sheet')) closeSheet(); return; }
+  if (!w) {
+    if (e.target.closest('#sheet')) return;
+    const open = !$('#sheet').hidden;
+    closeSheet();
+    if (!open && rd.art?.kind === 'book') bookTap(e);
+    return;
+  }
   const b = +w.dataset.b, i = +w.dataset.i;
   if (rd.extend && rd.sel && rd.sel.b === b) {
     rd.sel = { b, i0: Math.min(rd.sel.i0, i), i1: Math.max(rd.sel.i1, i) };
@@ -591,6 +610,7 @@ async function openSheet() {
       <button class="ghost act" id="shRead">${icon('play', 18)}<span>Paragrafı dinle</span></button>
     </div>
     <div id="shDict" class="sh-dict" hidden></div>`;
+  if (rd.art?.kind === 'book') requestAnimationFrame(bookLift);
   recordLooked(term, sentence);
   if (!settings.apiKey) return;
   const key = term.toLowerCase() + '|' + sentence;
@@ -706,8 +726,10 @@ function readBlocksFrom(b) {
     while (i < blocks.length && !blocks[i].text) i++;
     if (!rd.reading || i >= blocks.length) return stopReadAloud();
     $$('#readerBody .rb.reading').forEach((x) => x.classList.remove('reading'));
+    const book = rd.art.kind === 'book';
+    if (book) bookFollowBlock(i);
     const el = $(`#readerBody .rb[data-block="${i}"]`);
-    if (el) { el.classList.add('reading'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    if (el) { el.classList.add('reading'); if (!book) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
     const u = new SpeechSynthesisUtterance(blocks[i].text);
     u.lang = 'en-US';
     u.rate = 0.95;
@@ -726,6 +748,7 @@ function stopReadAloud() {
   if (btn) btn.innerHTML = icon('listen', 22);
 }
 function firstVisibleBlock() {
+  if (rd.art?.kind === 'book') return bookAnchor()?.b ?? rd.art.chapters[bk.ch].b0;
   const els = $$('#readerBody .rb');
   const el = els.find((x) => x.getBoundingClientRect().bottom > 70);
   return el ? +el.dataset.block : 0;
@@ -736,7 +759,7 @@ function renderPrefs() {
   const p = $('#rPrefs');
   const sizes = [15, 16, 17, 18, 20, 22];
   const looks = [['sans', 'Orijinale yakın'], ['serif', 'Kitap']];
-  p.innerHTML = `
+  p.innerHTML = rd.art?.kind === 'book' ? bookPrefsHTML(sizes) : `
     <div class="pref"><span>Görünüm</span><div class="seg">${looks.map(([k, l]) => `<button data-font="${k}" class="${readPrefs.font === k ? 'on' : ''}"${k === 'serif' ? ' style="font-family:Georgia,serif"' : ''}>${l}</button>`).join('')}</div></div>
     <div class="pref"><span>Boyut</span><div class="seg">${sizes.map((s) => `<button data-size="${s}" class="${readPrefs.size === s ? 'on' : ''}" style="font-size:${Math.round(s * 0.75)}px">A</button>`).join('')}</div></div>
     <div class="pref"><span>Tema</span><div class="seg">
@@ -808,12 +831,15 @@ function bindReader() {
     if (b.dataset.font) store.set('readFont', b.dataset.font);
     if (b.dataset.theme) store.set('readTheme', b.dataset.theme);
     if (b.dataset.ox) store.set('oxLevel', +b.dataset.ox);
+    if (b.dataset.bfont) store.set('bookFont', b.dataset.bfont);
+    if (b.dataset.blh) store.set('bookLH', +b.dataset.blh);
+    if (b.dataset.balign) store.set('bookAlign', b.dataset.balign);
     applyReadPrefs();
     renderPrefs();
-    if (b.dataset.ox) renderArticle();
+    if (b.dataset.ox || rd.art?.kind === 'book') renderArticle();
   });
   window.addEventListener('scroll', () => {
-    if (currentView !== 'reader' || !rd.art) return;
+    if (currentView !== 'reader' || !rd.art || rd.art.kind === 'book') return;
     const h = document.documentElement.scrollHeight - innerHeight;
     const pr = h > 0 ? Math.min(1, scrollY / h) : 1;
     $('#rProgress').style.width = Math.round(pr * 100) + '%';

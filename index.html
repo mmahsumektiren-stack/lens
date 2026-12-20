@@ -9,12 +9,13 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=56">
+  <link rel="stylesheet" href="styles.css?v=57">
 </head>
 <body>
   <header class="top">
     <h1 id="title">Oku</h1>
     <span id="netBadge" class="badge" hidden>Çevrimdışı</span>
+    <label id="bookAddBtn" class="top-act"><span data-icon="book" data-size="17"></span>Kitap ekle<input id="bookFile" type="file" accept=".epub,application/epub+zip" hidden></label>
     <button id="libAddBtn" class="top-act"><span data-icon="link" data-size="17"></span>Link ekle</button>
   </header>
 
@@ -79,11 +80,13 @@
       <div class="r-bar">
         <button id="rBack" class="r-btn" aria-label="Geri"><span data-icon="back" data-size="22"></span></button>
         <span id="readerSite" class="r-site"></span>
+        <button id="rToc" class="r-btn" aria-label="İçindekiler" hidden><span data-icon="toc" data-size="22"></span></button>
         <button id="rAa" class="r-btn r-aa" aria-label="Yazı ayarları">Aa</button>
         <button id="rListen" class="r-btn" aria-label="Sesli oku"><span data-icon="listen" data-size="22"></span></button>
         <div class="r-prog"><span id="rProgress"></span></div>
       </div>
       <div id="rPrefs" class="r-prefs" hidden></div>
+      <div id="bkToc" class="r-prefs bk-toc" hidden></div>
       <article id="readerBody" class="r-body"></article>
     </section>
 
@@ -174,13 +177,14 @@
 
   <div id="toast" class="toast" hidden></div>
 
-  <script src="icons.js?v=56"></script>
-  <script src="readability.js?v=56"></script>
-  <script src="page-extract.js?v=56"></script>
-  <script src="reader.js?v=56"></script>
-  <script src="sources.js?v=56"></script>
-  <script src="reader-extras.js?v=56"></script>
-  <script src="discover.js?v=56"></script>
-  <script src="app.js?v=56"></script>
+  <script src="icons.js?v=57"></script>
+  <script src="readability.js?v=57"></script>
+  <script src="page-extract.js?v=57"></script>
+  <script src="reader.js?v=57"></script>
+  <script src="sources.js?v=57"></script>
+  <script src="reader-extras.js?v=57"></script>
+  <script src="book.js?v=57"></script>
+  <script src="discover.js?v=57"></script>
+  <script src="app.js?v=57"></script>
 </body>
 </html>

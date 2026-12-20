@@ -84,9 +84,10 @@ function recordLooked(term, sentence) {
   if (!a || !term) return;
   a.looked = a.looked || [];
   const k = term.toLowerCase();
-  if (!a.looked.some((x) => x.term.toLowerCase() === k)) {
-    a.looked.push({ term, sentence, at: now() });
-    if (a.looked.length > 150) a.looked.shift();
+  const ch = a.kind === 'book' ? bk.ch : undefined; // kitapta her bölümün kendi listesi
+  if (!a.looked.some((x) => x.term.toLowerCase() === k && x.ch === ch)) {
+    a.looked.push(ch == null ? { term, sentence, at: now() } : { term, sentence, at: now(), ch });
+    if (a.looked.length > (ch == null ? 150 : 1500)) a.looked.shift();
     clearTimeout(lookedSaveT);
     lookedSaveT = setTimeout(() => saveArticle(a), 600);
     updateEndSummary();
@@ -99,11 +100,12 @@ function lookedMeaning(x) {
   return ai ? ai.meaning_tr : '';
 }
 function endSummaryHTML(a) {
-  const L = a.looked || [];
-  if (!L.length) return `<div class="sub">Okurken dokunduğun kelimeler burada toplanır; sonunda hepsini tek seferde karta çevirebilirsin.</div>`;
-  const fresh = L.filter((x) => !cardFor(x.term));
-  return `<h3>Bu yazıda baktığın ${L.length} kelime</h3>
-    <ul class="sum-list">${L.map((x, i) => {
+  const book = a.kind === 'book';
+  const L = (a.looked || []).map((x, i) => [x, i]).filter(([x]) => !book || x.ch === bk.ch);
+  if (!L.length) return `<div class="sub">Okurken dokunduğun kelimeler burada toplanır; ${book ? 'bölüm sonunda' : 'sonunda'} hepsini tek seferde karta çevirebilirsin.</div>`;
+  const fresh = L.filter(([x]) => !cardFor(x.term));
+  return `<h3>Bu ${book ? 'bölümde' : 'yazıda'} baktığın ${L.length} kelime</h3>
+    <ul class="sum-list">${L.map(([x, i]) => {
       const inCards = !!cardFor(x.term);
       const m = lookedMeaning(x);
       return `<li><label><input type="checkbox" data-sum="${i}" ${inCards ? 'disabled' : 'checked'}>
@@ -114,6 +116,7 @@ function endSummaryHTML(a) {
 function updateEndSummary() {
   const box = $('#rSum');
   if (box && rd.art) box.innerHTML = endSummaryHTML(rd.art);
+  if (rd.art?.kind === 'book') bookRecount();
 }
 async function addLookedToCards() {
   const a = rd.art;
@@ -328,7 +331,17 @@ Return JSON: {"phrases":[{"text":"…","base":"…","type":"phrasal_verb|idiom",
 TEXT:
 ${text}`;
 }
+// Gemini cevabından yalnız metinde gerçekten geçen phrasal verb / deyimler
+function cleanPhrases(j, text) {
+  const low = text.toLowerCase().replace(/[’]/g, "'");
+  const seen = new Set();
+  return (j.phrases || []).filter((p) => p && p.text && /\s/.test(p.text.trim()))
+    .map((p) => ({ text: p.text.trim().replace(/[’]/g, "'"), base: (p.base || p.text).trim(), type: p.type || 'expression', meaning_tr: p.meaning_tr || '', level: p.level || '' }))
+    .filter((p) => PH_TYPES.includes(p.type) && low.includes(p.text.toLowerCase()) && !seen.has(p.base.toLowerCase()) && seen.add(p.base.toLowerCase()))
+    .slice(0, 8);
+}
 async function ensurePhrases(a) {
+  if (a?.kind === 'book') return bookPhrases(a, bk.ch);
   if (!a || (a.phrases && a.phV === PH_V) || !settings.apiKey || phrasesTried.has(a.id)) return;
   const text = (a.blocks || []).filter((b) => b.text && b.t !== 'img').map((b) => b.text).join('\n').slice(0, 9000);
   if (wordCount(text) < 12) return;
@@ -336,13 +349,7 @@ async function ensurePhrases(a) {
   updatePhrases();
   let list = [];
   try {
-    const j = await geminiJSON(phrasePrompt(text), 0.1);
-    const low = text.toLowerCase().replace(/[’]/g, "'");
-    const seen = new Set();
-    list = (j.phrases || []).filter((p) => p && p.text && /\s/.test(p.text.trim()))
-      .map((p) => ({ text: p.text.trim().replace(/[’]/g, "'"), base: (p.base || p.text).trim(), type: p.type || 'expression', meaning_tr: p.meaning_tr || '', level: p.level || '' }))
-      .filter((p) => PH_TYPES.includes(p.type) && low.includes(p.text.toLowerCase()) && !seen.has(p.base.toLowerCase()) && seen.add(p.base.toLowerCase()))
-      .slice(0, 8);
+    list = cleanPhrases(await geminiJSON(phrasePrompt(text), 0.1), text);
   } catch (e) {
     a.phErr = friendlyGeminiError(e);
     if (rd.art === a) updatePhrases();
@@ -373,25 +380,29 @@ function phraseMarks(text, phrases) {
   });
   return marks;
 }
+function phraseItemHTML(p, i) {
+  const inCards = !!cardFor(p.base) || !!cardFor(p.text);
+  return `<li><div class="ph-txt"><b>${esc(p.base)}</b>${p.level ? ` <span class="lv">${esc(p.level)}</span>` : ''}
+      <div class="sub">${esc(typeLabel(p.type))}${p.meaning_tr ? ' — ' + esc(p.meaning_tr) : ''}</div></div>
+    ${inCards ? `<span class="sub in-cards">${icon('check', 13)}kartlarında</span>` : `<button class="icon-btn ph-add" data-ph-add="${i}" aria-label="Kartlara ekle">${icon('plus', 20)}</button>`}</li>`;
+}
 function phrasesHTML(a) {
   if (!settings.apiKey) return '';
+  if (a.kind === 'book') return bookPhrasesHTML(a);
   if (!a.phrases) return phrasesTried.has(a.id)
     ? (a.phErr ? `<div class="sub">Kalıplar bulunamadı: ${esc(a.phErr)}</div>` : `<div class="sub">${icon('phrase', 14)} Yazıdaki kalıplar aranıyor…</div>`) : '';
   if (!a.phrases.length) return `<div class="sub">Bu yazıda öne çıkan bir kalıp bulunamadı.</div>`;
   return `<h3>Bu yazıdaki kalıplar (${a.phrases.length})</h3>
-    <ul class="ph-list">${a.phrases.map((p, i) => {
-      const inCards = !!cardFor(p.base) || !!cardFor(p.text);
-      return `<li><div class="ph-txt"><b>${esc(p.base)}</b>${p.level ? ` <span class="lv">${esc(p.level)}</span>` : ''}
-          <div class="sub">${esc(typeLabel(p.type))}${p.meaning_tr ? ' — ' + esc(p.meaning_tr) : ''}</div></div>
-        ${inCards ? `<span class="sub in-cards">${icon('check', 13)}kartlarında</span>` : `<button class="icon-btn ph-add" data-ph-add="${i}" aria-label="Kartlara ekle">${icon('plus', 20)}</button>`}</li>`;
-    }).join('')}</ul>`;
+    <ul class="ph-list">${a.phrases.map(phraseItemHTML).join('')}</ul>`;
 }
 function updatePhrases() {
   const box = $('#rPh');
   if (box && rd.art) { box.innerHTML = phrasesHTML(rd.art); box.hidden = !box.innerHTML; }
+  if (rd.art?.kind === 'book') bookRecount();
 }
 function phraseSentence(a, p) {
-  for (const b of a.blocks || []) {
+  const ch = a.kind === 'book' && p.ch != null ? a.chapters[p.ch] : null;
+  for (const b of ch ? a.blocks.slice(ch.b0, ch.b1) : a.blocks || []) {
     if (!b.text) continue;
     const s = splitSentences(b.text).find((x) => x.toLowerCase().replace(/[’]/g, "'").includes(p.text.toLowerCase()));
     if (s) return s;
