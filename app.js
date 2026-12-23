@@ -923,37 +923,7 @@ function bind() {
     }
   });
 
-  $('#exportBtn').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify({ app: 'lens-capture', version: 1, exportedAt: new Date().toISOString(), cards }, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `lens-yedek-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  });
-  $('#importFile').addEventListener('change', async (e) => {
-    const f = e.target.files[0];
-    if (!f) return;
-    try {
-      const data = JSON.parse(await f.text());
-      const list = Array.isArray(data) ? data : data.cards;
-      let n = 0;
-      for (const c of list || []) {
-        if (!c.id || !c.term) continue;
-        c.srs = c.srs || SRS.fresh();
-        c.status = c.ai ? 'ready' : 'pending';
-        await saveCard(c);
-        n++;
-      }
-      toast(n + ' kart içe aktarıldı');
-      refreshBadges();
-      renderSettings();
-      enrichPending();
-    } catch {
-      toast('Dosya okunamadı');
-    }
-    e.target.value = '';
-  });
+  bindBackup();
 
   window.addEventListener('online', () => { $('#netBadge').hidden = true; enrichPending(); });
   window.addEventListener('offline', () => { $('#netBadge').hidden = false; });
