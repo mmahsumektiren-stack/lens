@@ -26,6 +26,21 @@ uygulaması var: **Lens Seçim** (paylaş menüsü, sayfa getirme).
 - **APK imza şifresini (`KS_PASS`) asla yazma/tekrarlama.** Repo secret'ında duruyor.
 - Commit/PR mesajları Türkçe; sonda Claude atıf satırları.
 
+## Android uygulaması (`android-uygulama` dalı)
+
+Lens'in kendisi artık normal bir Android uygulaması da: ekranlar aynı HTML/JS (APK'nın içinde), telefona özgü işler Java'da (`app-android/`, Gradle yok).
+Web sürümünün v57 hali `yedek/lens-web-v57` dalında durur; elleme. Eski `android/` (Lens Seçim) yalnız web sürümü içindir.
+
+- **Geliştirme ve yayın:** değişiklik `android-uygulama` dalına push edilir → `lens-app.yml` derler, Android 14 ve 15 emülatöründe
+  `app-android/tests/test_app.py` senaryolarını çalıştırır, **hepsi geçerse** `lens-app` yayınına `lens.apk` + `version.json` koyar.
+  Kullanıcı uygulamada Ayarlar → Güncelle der. `bump.py` ve "iki kez kapatıp aç" burada gerekmez.
+- **`native.js`** (ilk script): `window.LensNative` (Bridge.java) varsa WebView'de olmayan ses/pano/dosya kaydetme/kapatma özelliklerini aynı
+  adlarla tamamlar, `window.lensNative`'i kurar; tarayıcıda etkisizdir. Diğer dosyalarda uygulamaya özel dal: `if (window.lensNative)`.
+- Sayfa kökeni `https://appassets.androidplatform.net/lens/` (Assets.java). Değiştirme: kullanıcının verisi bu kökene bağlı.
+- Paylaşım sayfayı yeniden yüklemez (`lensNative.launch()` → `handleLaunchParams(p)`); eski durum kalmamasına dikkat.
+- Reddit `RedditFetch`, sayfa `PageFetcher` (Lens'in arkasındaki ikinci WebView). Paylaşımda önce telefon sonra Jina; diğerlerinde tersi.
+- Tarayıcıda deneme: `tests/test_native.py` (köprü taklidi). Emülatör ekran görüntüleri: `lens-app-test` ön yayını (`ekran-34.zip`, `ekran-35.zip`).
+
 ## Tasarım
 
 Görünüm kuralları `DESIGN.md`'de ("Mürekkep": Newsreader + Instrument Sans, yerel `fonts/`). Yeni ekran/öğe ona uyar.
@@ -53,7 +68,7 @@ Keşfet akışını saatlik yapmak · pano/seçim kartlarına kaynak bağlantıs
 
 ## Mimari
 
-Build yok: düz HTML/CSS/JS. Script sırası `index.html`'de: icons.js, readability.js, page-extract.js, reader.js, sources.js,
+Build yok: düz HTML/CSS/JS. Script sırası `index.html`'de: native.js, icons.js, readability.js, page-extract.js, reader.js, sources.js,
 reader-extras.js, book.js, discover.js, backup.js, app.js (hepsi global fonksiyonlar; aynı adla iki `const` tanımlama → sayfa çöker, test bunu yakalar).
 
 | Dosya | Görev |
@@ -71,7 +86,7 @@ reader-extras.js, book.js, discover.js, backup.js, app.js (hepsi global fonksiyo
 | `android/` | Lens Seçim (Gradle yok: aapt2/javac/d8, `build.sh`; `LENS_DEV=1` test paketi). Workflow `android.yml` → release `secim` / `secim-test` |
 
 Android → PWA veri aktarımı URL parçasıyla: `#page=<json>`, `#reddit=<json>`, `#perr=<mesaj>`.
-Tarayıcıdan Reddit/çoğu site CORS/bot engeline takılır; bu yüzden Android tarafı (ResolveActivity, FetchActivity) getirir.
+(Yalnız web sürümü + Lens Seçim için.) Tarayıcıdan Reddit/çoğu site CORS/bot engeline takılır; bu yüzden Android tarafı (ResolveActivity, FetchActivity) getirir.
 
 ## Test
 

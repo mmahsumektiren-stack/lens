@@ -236,6 +236,7 @@ async function importRedditData(raw, url, seq = importSeq) {
   }
 }
 
+const justSaved = new Map(); // adres → az önce kaydedilen yazı
 let importSeq = 0; // yeni bir yazı istenince eskisinin geç gelen sonucu ekranı değiştirmesin
 async function importArticle(url, titleHint = '', opts = {}) {
   url = normUrl(url);
@@ -295,9 +296,15 @@ async function importArticle(url, titleHint = '', opts = {}) {
         createdAt: now(), progress: 0, scrollY: 0, trans: {}, via: name
       };
       await loadArticles();
-      const twin = articles.find((x) => x.url === url); // aynı bağlantı iki kez paylaşıldıysa tek kayıt
-      if (!twin) await saveArticle(art);
-      return openIfWanted((twin || art).id, seq);
+      // aynı bağlantı peş peşe iki kez istendiyse tek kayıt (ikisi aynı anda bitse bile)
+      const twin = articles.find((x) => x.url === url);
+      if (!twin && !justSaved.has(url)) {
+        justSaved.set(url, { id: art.id, done: saveArticle(art) });
+        setTimeout(() => justSaved.delete(url), 5000);
+      }
+      const mine = justSaved.get(url);
+      if (!twin) await mine.done;
+      return openIfWanted(twin ? twin.id : mine.id, seq);
     } catch (e) {
       const m = e.name === 'AbortError' ? 'zaman aşımı' : e.message || 'erişilemedi';
       errs.push(name + ': ' + m);

@@ -73,9 +73,9 @@ with sync_playwright() as p:
     push(pg, {'text': 'six seven eight nine ten'}); assert pg.evaluate("addState.selected.size === 0 && !addState.tweet && addState.fromShare")
     # yüklenirken çıkınca ekranın önüne geçmez ama kaydedilir; iki kez paylaşılan bağlantı tek kayıt; sondaki noktalama atılır
     D = 'https://www.reuters.com/d'; pg.evaluate("([k, a]) => { mock.page[k] = a; }", [D, {**art('Fourth article about bonds today'), 'ms': 400}])
-    push(pg, {'text': 'Fourth (' + D + ').'}); push(pg, {'text': D}); pg.evaluate("lensNative.back(); show('add')")
+    push(pg, {'text': 'Fourth (' + D + ').'}); push(pg, {'text': D}); pg.wait_for_timeout(150); pg.evaluate("lensNative.back(); show('add')")
     pg.wait_for_function("articles.some(a => a.title.startsWith('Fourth'))"); pg.wait_for_timeout(500)
-    assert pg.evaluate("currentView") == 'add' and pg.evaluate("articles.filter(a => a.title.startsWith('Fourth')).length") == 1
+    st = pg.evaluate("[currentView, articles.filter(a => a.title.startsWith('Fourth')).map(a => a.id + a.url), history.state]"); assert st[0] == 'add' and len(st[1]) == 1, st
     # ses
     pg.evaluate("window.ends = 0; for (const t of ['one', 'two']) { const u = new SpeechSynthesisUtterance(t); u.onend = () => ends++; speechSynthesis.speak(u); }")
     pg.wait_for_function('ends === 2'); assert [x[1] for x in calls(pg, 'speak')][-2:] == ['one', 'two']
