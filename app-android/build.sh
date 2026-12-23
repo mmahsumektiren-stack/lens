@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Lens Android uygulamasını SDK araçlarıyla doğrudan derler (Gradle ve dış kütüphane yok).
 # Gerekenler: ANDROID_HOME, JDK 17+, KS_PASS (imza). KS_PASS yoksa geçici bir anahtarla imzalar (yalnız deneme için).
-# LENS_DEV=1: "Lens Test" (ayrı paket, WebView hata ayıklama açık)
+# LENS_DEV=1: "Lens Test" (ayrı paket, WebView hata ayıklama açık, güncellemeyi emülatör testinin sunucusundan alır)
 set -euo pipefail
 cd "$(dirname "$0")"
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
@@ -17,10 +17,11 @@ cp ../*.js ../index.html ../styles.css ../oxford.json ../icon-192.png "$W/"
 cp -r ../fonts "$W/fonts"
 rm -f "$W/sw.js"; sed -i -e '/rel="manifest"/d' "$W/index.html"
 
+RELEASE=https://github.com/mmahsumektiren-stack/lens/releases/download/lens-app/
 PKG=io.github.mmahsumektiren.lensapp
-RES=res; OUT=lens.apk; TAG=lens-app; EXTRA=()
+RES=res; OUT=lens.apk; EXTRA=()
 if [ "${LENS_DEV:-0}" = 1 ]; then
-  OUT=lens-test.apk; TAG=lens-app-test; RES=build/res; cp -r res "$RES"
+  OUT=lens-test.apk; RELEASE=http://10.0.2.2:8777/; RES=build/res; cp -r res "$RES"
   sed -i -E 's#(name="(app_name|menu_label)">)Lens<#\1Lens Test<#' "$RES/values/strings.xml"
   EXTRA=(--rename-manifest-package "$PKG.test")
 fi
@@ -32,7 +33,7 @@ final class Config {
     static final boolean DEV = ${LENS_DEV:-0} == 1;
     static final int CODE = $CODE;
     static final String NAME = "$NAME";
-    static final String RELEASE = "https://github.com/mmahsumektiren-stack/lens/releases/download/$TAG/";
+    static final String RELEASE = "$RELEASE";
     static final String APK = "$OUT";
     private Config() {}
 }

@@ -448,6 +448,7 @@ function show(view) {
   $('#title').textContent = TITLES[view];
   document.body.classList.toggle('reading', view === 'reader');
   $('#libAddBtn').hidden = $('#bookAddBtn').hidden = view !== 'read';
+  if (view !== 'reader') importSeq++; // yüklenirken çıkıldı: yazı kaydedilir ama ekranın önüne geçmez
   if (view !== 'reader' && typeof closeSheet === 'function') { closeSheet(); stopReadAloud(); bookSavePos(); }
   if (view === 'read') { setReadPane(readReturn || 'lib'); readReturn = null; renderDiscover(); renderLibrary().then(drawDiscList); }
   if (view === 'review') renderReview();
@@ -1043,8 +1044,8 @@ async function loadTweetText(tweetUrl, id) {
 async function checkClipboard() {
   const banner = $('#clipBanner');
   if (!navigator.clipboard?.readText || document.visibilityState !== 'visible') return;
-  if (window.lensNative && !lensNative.clipChanged()) return; // uygulamada: pano değişmediyse hiç okuma
   if (currentView === 'add' && $('#addText').value.trim()) return;
+  if (window.lensNative && !lensNative.clipChanged()) return; // uygulamada: pano değişmediyse hiç okuma
   try {
     // izin bir kez verildiyse dokunmadan okunabilir; verilmediyse sessizce geçer
     const perm = await navigator.permissions?.query({ name: 'clipboard-read' }).catch(() => null);
@@ -1107,7 +1108,7 @@ function handleLaunchParams(p = new URLSearchParams(location.search)) {
     importArticle(url, p.get('title') || '', { page: data });
     return;
   }
-  const linkInText = (text.match(URL_RE) || [])[0] || '';
+  const linkInText = ((text.match(URL_RE) || [])[0] || '').replace(/[)\].,;!?"'”’]+$/, '');
   if (text || title || url) store.set('lastShare', { text, title, url, at: new Date().toISOString() });
   const source = url || linkInText;
   const tweetId = (source.match(/(?:x|twitter)\.com\/[^/]+\/status\/(\d+)/i) || [])[1];
@@ -1141,6 +1142,8 @@ function handleLaunchParams(p = new URLSearchParams(location.search)) {
     return;
   }
   if (body || tweetId) {
+    resetAdd(); // önceki paylaşımdan seçim/tweet kalmasın
+    $('#diag').hidden = true;
     addState.fromShare = true;
     addState.source = source;
     $('#addText').value = body;

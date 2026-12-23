@@ -17,9 +17,6 @@ import java.net.URL;
 final class Updater {
     static final String ACTION = "io.github.mmahsumektiren.lensapp.INSTALL";
 
-    /** Kurulum yanıtının gerçekten bizim başlattığımız kurulumdan geldiğini gösterir. */
-    static final String TOKEN = java.util.UUID.randomUUID().toString();
-
     private Updater() {}
 
     private static HttpURLConnection open(String file) throws Exception {
@@ -60,8 +57,8 @@ final class Updater {
                 s.fsync(os);
             }
             if (size > 0 && got != size) throw new Exception("indirme yarım kaldı");
-            Intent i = new Intent(ctx, MainActivity.class).setAction(ACTION).putExtra("token", TOKEN);
-            s.commit(PendingIntent.getActivity(ctx, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE).getIntentSender());
+            Intent i = new Intent(ACTION).setPackage(ctx.getPackageName()); // yalnız MainActivity'deki alıcı duyar
+            s.commit(PendingIntent.getBroadcast(ctx, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE).getIntentSender());
         } catch (Exception e) {
             try { pi.abandonSession(id); } catch (Exception ignored) {}
             throw e;

@@ -126,7 +126,9 @@ final class Bridge {
         if (Build.VERSION.SDK_INT < 33) return false;
         a.runOnUiThread(() -> a.getSystemService(StatusBarManager.class).requestAddTileService(
                 new ComponentName(a, LensTileService.class), a.getString(R.string.menu_label),
-                Icon.createWithResource(a, R.drawable.ic_tile), a.getMainExecutor(), r -> {}));
+                Icon.createWithResource(a, R.drawable.ic_tile), a.getMainExecutor(),
+                r -> a.js("lensNative.tile(" + (r == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED
+                        || r == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED) + ")")));
         return true;
     }
 

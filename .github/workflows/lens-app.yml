@@ -30,10 +30,11 @@ jobs:
           set -o pipefail
           [ -n "$KS_PASS" ] || { echo "::error::KS_PASS gizli değeri yok"; exit 1; }
           mkdir -p out
-          for d in 1 0; do
-            LENS_DEV=$d ./app-android/build.sh 2>&1 | tee build.log || { grep -E "error|hata" -A3 build.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
-            cp app-android/build/lens*.apk app-android/build/version.json out/
-          done
+          # test paketi, onun bir sonraki sürümü (güncelleme denemesi için) ve asıl paket
+          derle() { ./app-android/build.sh 2>&1 | tee build.log || { grep -E "error|hata" -A3 build.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }; mkdir -p "$1"; cp app-android/build/lens*.apk app-android/build/version.json "$1"; }
+          LENS_DEV=1 derle out/test
+          LENS_DEV=1 VERSION_CODE=$((VERSION_CODE + 1)) derle out/next
+          LENS_DEV=0 derle out/asil
       - uses: actions/upload-artifact@v5
         with: { name: apk, path: out/ }
 
@@ -41,6 +42,10 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 35]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
@@ -51,16 +56,27 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           pip install -q websocket-client
       - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          LENS_NEXT: ${{ github.workspace }}/out/next
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: bash app-android/tests/run_emu.sh out/lens-test.apk
+          script: bash app-android/tests/run_emu.sh out/test/lens-test.apk
       - uses: actions/upload-artifact@v5
         if: always()
-        with: { name: emulator, path: app-android/tests/out/ }
+        with: { name: 'emulator-${{ matrix.api }}', path: app-android/tests/out/ }
+      - name: Ekran görüntüleri (test verisiyle) ön yayına
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd app-android/tests/out && zip -qr "$RUNNER_TEMP/ekran-${{ matrix.api }}.zip" .
+          gh release view lens-app-test >/dev/null 2>&1 || gh release create lens-app-test --prerelease --target android-uygulama \
+            --title "Lens uygulaması: emülatör testi çıktıları" --notes "Geliştirme içindir; kurulacak bir şey yok." || true
+          gh release upload lens-app-test "$RUNNER_TEMP/ekran-${{ matrix.api }}.zip" --clobber
 
   release:
     needs: [build, emulator]
@@ -75,5 +91,5 @@ jobs:
         run: |
           gh release view lens-app >/dev/null 2>&1 || gh release create lens-app --latest=false --target android-uygulama \
             --title "Lens (Android uygulaması)" --notes "lens.apk dosyasını telefona indirip kur. Sonraki sürümler uygulamanın içinden güncellenir: Ayarlar → Güncelle."
-          gh release upload lens-app out/lens.apk --clobber
-          gh release upload lens-app out/version.json --clobber
+          gh release upload lens-app out/asil/lens.apk --clobber
+          gh release upload lens-app out/asil/version.json --clobber

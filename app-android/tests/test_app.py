@@ -3,7 +3,7 @@
     python3 app-android/tests/test_app.py book tts    # yalnız bu senaryolar
 Her senaryo verisi silinmiş uygulamayla başlar; biri kalırsa diğerleri sürer. Çıktılar: app-android/tests/out/
 DİKKAT: uygulamanın verisini siler — yalnız test paketiyle (LENS_PKG) çalıştır."""
-import json, os, random, socketserver, sys, threading, time, traceback, urllib.request, zipfile
+import http.server, json, os, random, socketserver, sys, threading, time, traceback, urllib.request, zipfile
 from http.server import BaseHTTPRequestHandler
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -560,6 +560,33 @@ def process_death(e):
     e.wait_for("document.querySelectorAll('#libList .lib-item').length === 1", 8, 'yazı kütüphanede')
 
 
+@scenario
+def update(e):
+    """Ayarlar → Güncelle: test paketi güncellemeyi runner'daki sunucudan alır (Config.RELEASE). En sonda çalışır, uygulamayı yeni sürüme geçirir."""
+    nxt = os.environ.get('LENS_NEXT')
+    if not nxt: return e.warn('LENS_NEXT yok, atlandı')
+    class H(http.server.SimpleHTTPRequestHandler):
+        def __init__(self, *a): super().__init__(*a, directory=nxt)
+        def log_message(self, *a): pass
+    srv = http.server.ThreadingHTTPServer(('0.0.0.0', 8777), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    e.sh('appops', 'set', e.pkg, 'REQUEST_INSTALL_PACKAGES', 'allow')
+    seed_card(e)
+    old = e.js('LensNative.versionCode()')
+    tab(e, 'settings')
+    e.tap('#appUpd')
+    btn = poll(lambda: e.find(e.ui(), text='Update') or e.find(e.ui(), text='Güncelle', id='android:id/button1') or e.find(e.ui(), text='Install'), 60, 'sistemin kurulum penceresi')
+    e.shot('update_dialog')
+    e.tap_node(btn)
+    want = f'versionCode={json.load(open(os.path.join(nxt, "version.json")))["code"]} '
+    poll(lambda: want in e.sh('dumpsys', 'package', e.pkg), 60, 'yeni sürümün kurulması')
+    e.close()
+    e.launch()
+    check(e.js('LensNative.versionCode()') > old, 'sürüm değişmedi')
+    check(e.js(has_card('reluctant')), 'güncellemede kart kayboldu')
+    srv.shutdown()
+
+
 # ---------- koşucu ----------
 def reset(e):
     """Senaryo öncesi bilinen durum: dik, açık tema, internet var, ana ekran, boş veri."""
@@ -595,6 +622,8 @@ def run(e, names):
                 else: err = m
             if err:
                 with open(os.path.join(emu.OUT, name + '.logcat.txt'), 'w') as f: f.write(log)
+                keep = [l for l in log.splitlines() if e.pkg in l or 'ActivityTaskManager' in l or 'ActivityManager' in l or 'AndroidRuntime' in l or 'lowmemorykiller' in l]
+                print('\n'.join('  | ' + l[:260] for l in keep[-45:]))
                 with open(os.path.join(emu.OUT, name + '.ui.xml'), 'w') as f: f.write(e.ui_xml())
         except Exception as x:
             err = (err + ' · ' if err else '') + f'kayıt alınamadı: {x}'

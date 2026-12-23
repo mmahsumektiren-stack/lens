@@ -67,6 +67,15 @@ with sync_playwright() as p:
     # metin paylaş → kaydet → uygulama arka plana
     push(pg, {'text': 'give up'}); assert pg.evaluate("currentView") == 'add' and pg.input_value('#addText') == 'give up'
     pg.click('#saveBtn'); pg.wait_for_function("calls.some(c => c[0] === 'close')", timeout=5000)
+    assert pg.evaluate("currentView") == 'read'
+    # yeni paylaşım öncekinin seçimini ve tweet'ini taşımaz
+    push(pg, {'text': 'one two three four five'}); pg.evaluate("addState.selected.add(1); addState.tweet = {text: 'x'}")
+    push(pg, {'text': 'six seven eight nine ten'}); assert pg.evaluate("addState.selected.size === 0 && !addState.tweet && addState.fromShare")
+    # yüklenirken çıkınca ekranın önüne geçmez ama kaydedilir; iki kez paylaşılan bağlantı tek kayıt; sondaki noktalama atılır
+    D = 'https://www.reuters.com/d'; pg.evaluate("([k, a]) => { mock.page[k] = a; }", [D, {**art('Fourth article about bonds today'), 'ms': 400}])
+    push(pg, {'text': 'Fourth (' + D + ').'}); push(pg, {'text': D}); pg.evaluate("lensNative.back(); show('add')")
+    pg.wait_for_function("articles.some(a => a.title.startsWith('Fourth'))"); pg.wait_for_timeout(500)
+    assert pg.evaluate("currentView") == 'add' and pg.evaluate("articles.filter(a => a.title.startsWith('Fourth')).length") == 1
     # ses
     pg.evaluate("window.ends = 0; for (const t of ['one', 'two']) { const u = new SpeechSynthesisUtterance(t); u.onend = () => ends++; speechSynthesis.speak(u); }")
     pg.wait_for_function('ends === 2'); assert [x[1] for x in calls(pg, 'speak')][-2:] == ['one', 'two']

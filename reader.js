@@ -199,7 +199,7 @@ async function saveArticle(a) {
 function normUrl(u) { try { const x = new URL(u); x.hash = ''; ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid'].forEach((k) => x.searchParams.delete(k)); return x.href; } catch { return u; } }
 
 // Reddit gönderisini (ham JSON: [gönderi, yorumlar]) kütüphaneye kaydedip açar
-async function saveRedditArticle(j, path, url, note = '', fresh = false) {
+async function saveRedditArticle(j, path, url, note = '', fresh = false, seq = importSeq) {
   const a = redditToArticle(j, path);
   if (note) a.blocks.push({ t: 'cap', text: note });
   const key = 'reddit:' + ((path.match(/\/comments\/([a-z0-9]+)/i) || [])[1] || path);
@@ -213,10 +213,15 @@ async function saveRedditArticle(j, path, url, note = '', fresh = false) {
     blocks, words, minutes: Math.max(1, Math.round(words / 200)), createdAt: same ? same.createdAt : now(), progress: 0, scrollY: 0, trans: {}, via: 'reddit'
   };
   await saveArticle(art);
-  return openArticle(art.id);
+  return openIfWanted(art.id, seq);
+}
+// kullanıcı bu sırada başka ekrana geçtiyse yazı yalnız kütüphanede görünür
+function openIfWanted(id, seq) {
+  if (seq === importSeq) return openArticle(id);
+  if (currentView === 'read') renderLibrary();
 }
 // Lens Seçim uygulamasının telefondan çekip gönderdiği Reddit verisi (?reddit=…)
-async function importRedditData(raw, url) {
+async function importRedditData(raw, url, seq = importSeq) {
   try {
     const d = JSON.parse(raw);
     if (!Array.isArray(d.j) || !d.j[0]?.data?.children?.[0]) throw new Error('boş veri');
@@ -224,7 +229,7 @@ async function importRedditData(raw, url) {
     logSvc('reddit-telefon', true);
     const note = d.via && d.via !== 'json'
       ? 'Kaynak: ' + (d.via === 'page' ? 'Reddit sayfası' : 'Reddit RSS (puanlar yok)') + (d.diag ? ' · ' + d.diag.replace(/ · $/, '') : '') : '';
-    return await saveRedditArticle(d.j, d.path || '', url || ('https://www.reddit.com' + (d.path || '')), note, true); // Lens Seçim'den gelen taze veri eskisinin yerine geçer
+    return await saveRedditArticle(d.j, d.path || '', url || ('https://www.reddit.com' + (d.path || '')), note, true, seq); // Lens Seçim'den gelen taze veri eskisinin yerine geçer
   } catch (e) {
     toast('Reddit verisi okunamadı');
     if (url) return importArticle(url);
@@ -240,6 +245,8 @@ async function importArticle(url, titleHint = '', opts = {}) {
   if (existing) { await DB.del(existing.id, 'articles'); articles = articles.filter((x) => x !== existing); } // eski engel sayfası kaydını at
   const seq = ++importSeq;
   show('reader');
+  $('#view-reader').classList.remove('book');
+  $('#rToc').hidden = true;
   rd.art = null; // yükleme ekranındayken eski yazının kaldığın yeri bozulmasın
   const host = $('#readerBody');
   $('#readerSite').textContent = hostOf(url);
@@ -252,8 +259,7 @@ async function importArticle(url, titleHint = '', opts = {}) {
   if (isReddit(url) && window.lensNative) {
     try {
       const raw = await lensNative.fetchReddit(url);
-      if (seq !== importSeq) return;
-      return await importRedditData(raw, url);
+      return await importRedditData(raw, url, seq);
     } catch (e) {
       errs.push('reddit: ' + e.message);
       logSvc('reddit-telefon', false, e.message);
@@ -262,7 +268,7 @@ async function importArticle(url, titleHint = '', opts = {}) {
     try {
       const { j, path } = await fetchReddit(url);
       logSvc('reddit', true);
-      return await saveRedditArticle(j, path, url);
+      return await saveRedditArticle(j, path, url, '', false, seq);
     } catch (e) {
       errs.push('reddit: ' + (e.message || 'erişilemedi'));
       logSvc('reddit', false, e.message || 'erişilemedi');
@@ -288,9 +294,10 @@ async function importArticle(url, titleHint = '', opts = {}) {
         published: a.published || '', image: a.image || blocks.find((x) => x.t === 'img')?.src || '', blocks, words, minutes: Math.max(1, Math.round(words / 200)),
         createdAt: now(), progress: 0, scrollY: 0, trans: {}, via: name
       };
-      await saveArticle(art);
-      if (seq !== importSeq) return;
-      return openArticle(art.id);
+      await loadArticles();
+      const twin = articles.find((x) => x.url === url); // aynı bağlantı iki kez paylaşıldıysa tek kayıt
+      if (!twin) await saveArticle(art);
+      return openIfWanted((twin || art).id, seq);
     } catch (e) {
       const m = e.name === 'AbortError' ? 'zaman aşımı' : e.message || 'erişilemedi';
       errs.push(name + ': ' + m);
@@ -330,6 +337,8 @@ async function openTweet(url, id) {
   await loadOxford();
   const seq = ++importSeq;
   show('reader');
+  $('#view-reader').classList.remove('book');
+  $('#rToc').hidden = true;
   rd.art = null;
   $('#readerSite').textContent = 'x.com';
   const host = $('#readerBody');
@@ -741,6 +750,7 @@ async function geminiTranslate(text) {
 /* ----- sesli okuma ----- */
 function readBlocksFrom(b) {
   stopReadAloud();
+  if (!rd.art) return;
   if (!('speechSynthesis' in window)) return toast('Bu tarayıcıda sesli okuma yok');
   rd.reading = true;
   $('#rListen').innerHTML = icon('stop', 22);

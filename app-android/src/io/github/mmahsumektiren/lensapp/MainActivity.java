@@ -3,8 +3,10 @@ package io.github.mmahsumektiren.lensapp;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageInstaller;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
@@ -52,8 +54,9 @@ public class MainActivity extends Activity {
     private FrameLayout root;
     private WebView web;
     private ValueCallback<Uri[]> picking;
-    private String launch;        // sayfanın alacağı paylaşım/kısayol (JSON)
-    private boolean clipWanted;   // kutucuktan gelindi: pano ancak pencere öne gelince okunabilir
+    // static: sistem ekranı baştan kurarsa bekleyen paylaşım kaybolmasın
+    private static String launch;        // sayfanın alacağı paylaşım/kısayol (JSON)
+    private static boolean clipWanted;   // kutucuktan gelindi: pano ancak pencere öne gelince okunabilir
     private boolean ready, keyboard, holdSplash = true;
     volatile boolean focused;
     Speaker speaker;
@@ -68,6 +71,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        IntentFilter f = new IntentFilter(Updater.ACTION);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(installResult, f, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(installResult, f);
         speaker = new Speaker(getApplicationContext(), (id, ev) -> js("lensNative.tts(" + q(id) + "," + q(ev) + ")"));
         if (Config.DEV) WebView.setWebContentsDebuggingEnabled(true);
 
@@ -111,6 +117,7 @@ public class MainActivity extends Activity {
         ws.setAllowContentAccess(true); // seçilen EPUB / yedek dosyası
         ws.setTextZoom(100);
         ws.setSupportZoom(false);
+        ws.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE); // http:// resimler Chrome'daki gibi yükselsin
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setVerticalScrollBarEnabled(false);
         web.addJavascriptInterface(new Bridge(this), "LensNative");
@@ -138,6 +145,7 @@ public class MainActivity extends Activity {
                 root.removeView(v);
                 v.destroy();
                 web = null;
+                ready = false;
                 if (!isFinishing()) recreate();
                 return true;
             }
@@ -238,7 +246,6 @@ public class MainActivity extends Activity {
 
     private void take(Intent i) {
         if (i == null) return;
-        if (Updater.ACTION.equals(i.getAction())) { installStatus(i); return; }
         if (ACTION_CLIP.equals(i.getAction())) { clipWanted = true; readClip(); return; }
         if (!i.hasExtra("text") && !i.hasExtra("view")) return;
         try {
@@ -259,12 +266,14 @@ public class MainActivity extends Activity {
         deliver();
     }
 
-    private synchronized void put(JSONObject o) { launch = o.toString(); }
+    private void put(JSONObject o) { synchronized (MainActivity.class) { launch = o.toString(); } }
 
-    synchronized String takeLaunch() {
-        String l = launch;
-        launch = null;
-        return l == null ? "" : l;
+    String takeLaunch() {
+        synchronized (MainActivity.class) {
+            String l = launch;
+            launch = null;
+            return l == null ? "" : l;
+        }
     }
 
     private void deliver() { if (ready) js("lensNative.launch()"); }
@@ -362,18 +371,40 @@ public class MainActivity extends Activity {
     /* ---------- güncelleme ---------- */
     @SuppressWarnings("deprecation")
     private void installStatus(Intent i) {
-        if (!Updater.TOKEN.equals(i.getStringExtra("token"))) return; // başka bir uygulama bu yolla ekran açtıramasın
+        if (isDestroyed()) return;
         int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
         if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             Intent ask = i.getParcelableExtra(Intent.EXTRA_INTENT);
-            if (ask != null) startActivity(ask);
+            if (ask == null) return;
+            if (resumed) startActivity(ask); else installAsk = ask; // arka plandayken ekran açılamaz: dönünce sor
         } else if (st != PackageInstaller.STATUS_SUCCESS && st != PackageInstaller.STATUS_FAILURE_ABORTED) {
             Toast.makeText(this, getString(R.string.update_failed), Toast.LENGTH_LONG).show();
         }
     }
 
+    private boolean resumed;
+    private Intent installAsk;
+    private final BroadcastReceiver installResult = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) { installStatus(i); }
+    };
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        resumed = true;
+        if (installAsk != null) { Intent a = installAsk; installAsk = null; startActivity(a); }
+    }
+
+    @Override
+    protected void onPause() {
+        resumed = false;
+        super.onPause();
+    }
+
     @Override
     protected void onDestroy() {
+        unregisterReceiver(installResult);
         h.removeCallbacksAndMessages(null);
         for (PageFetcher f : new ArrayList<>(fetchers)) f.cancel();
         speaker.close();

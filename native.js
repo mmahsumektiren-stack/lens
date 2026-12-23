@@ -45,7 +45,7 @@ if (window.LensNative) window.lensNative = (() => {
     navigator.permissions.query = (d) => (d && d.name === 'clipboard-read' ? Promise.resolve({ state: 'granted' }) : q(d));
   }
 
-  window.close = () => N.closeApp();
+  window.close = () => { show('read'); N.closeApp(); }; // sonraki açılış Kütüphanem ile başlasın
 
   /* ----- dosya kaydetme (yedek) → İndirilenler ----- */
   window.nativeSaveBlob = async (name, blob) => {
@@ -166,6 +166,8 @@ if (window.LensNative) window.lensNative = (() => {
       if (p) p.textContent = 'Site doğrulama yapıyor, bekleniyor…';
     })),
     /* Java çağırır */
+    tile: (ok) => toast(ok ? 'Kutucuk eklendi: kopyala → paneli aşağı çek → Lens' : 'Hızlı ayarları aç → düzenle → Lens kutucuğunu sürükle', 5000),
+    say: (m) => toast(m, 5000),
     launch,
     focus: () => checkClipboard(),
     keyboard: (on) => document.documentElement.classList.toggle('kbd', on),
