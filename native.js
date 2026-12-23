@@ -148,7 +148,7 @@ if (window.LensNative) window.lensNative = (() => {
     start() {
       appTexts();
       syncBars();
-      if (!launch()) show('read');
+      if (!launch()) handleLaunchParams(); // adres: yedek yüklendikten sonra ?view=settings
       window.lensReady = true;
       N.ready();
       if (now() - store.get('updCheck', 0) > 12 * 3600e3) setTimeout(() => checkUpdate(false), 5000);
