@@ -249,11 +249,24 @@ def close_after_save(e):
 def reader_word(e):
     seed_article(e)
     no_bars(e, 'okuyucu', '.r-bar .r-btn')
+    time.sleep(2)
+    before = e.pixels()
+    e.js("window.__t = {}; new MutationObserver(() => { if (!__t.dom) { __t.dom = performance.now(); requestAnimationFrame(() => { __t.raf = performance.now(); }); } }).observe(document.querySelector('#sheet'), {attributes: true}); 1")
     e.tap("js:[...document.querySelectorAll('#readerBody .r-text .w')].find((x) => x.textContent === 'decided')")
     e.wait_for("!document.querySelector('#sheet').hidden && document.querySelector('.sh-term').textContent === 'decided'", 8, 'kelime paneli')
     ox = e.js("document.querySelector('.sh-ox')?.textContent || ''")
     check('Oxford 3000' in ox and 'decide' in ox, f'Oxford bilgisi yok: {ox!r}')
-    e.shot('reader_word-panel')
+    # panel yalnız DOM'da değil, ekranda da görünmeli: alt yarıdaki pikseller değişene kadar geçen süre
+    t0 = time.monotonic()
+    def painted():
+        w, h, d = e.pixels()
+        at = [(y * w + x) * 4 for x in range(20, w - 20, 40) for y in range(int(h * .6), int(h * .9), 20)]
+        return sum(before[2][i:i + 3] != d[i:i + 3] for i in at) > len(at) * .1
+    try: poll(painted, 15, 'kelime panelinin ekrana çizilmesi')
+    finally:
+        e.note(f"panel ekranda: {time.monotonic() - t0:.1f} sn sonra · " + e.js("JSON.stringify({raf: __t.raf ? Math.round(__t.raf - __t.dom) : null, vis: document.visibilityState, focus: document.hasFocus(), h: innerHeight, rect: document.querySelector('#sheet').getBoundingClientRect().toJSON()})"))
+        e.note('gfx: ' + ' '.join(re.findall(r'(?:Total frames rendered|Janky frames|90th percentile|50th percentile): [^\n]+', e.sh('dumpsys', 'gfxinfo', e.pkg))[:4]))
+        e.shot('reader_word-panel')
     no_bars(e, 'kelime paneli', '#sheet .sh-actions button')
     e.back()
     e.wait_for("document.querySelector('#sheet').hidden", 8, 'geri → panel kapanır')
