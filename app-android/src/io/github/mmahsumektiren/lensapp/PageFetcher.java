@@ -76,6 +76,12 @@ final class PageFetcher {
             public void onPageFinished(WebView view, String u) { schedule(FIRST_CHECK_MS); }
 
             @Override
+            public void onReceivedError(WebView v, WebResourceRequest r, android.webkit.WebResourceError e) {
+                // internet yok / adres bulunamadı: tarayıcının hata sayfasını yazı sanma
+                if (r.isForMainFrame()) finish(null, "sayfaya ulaşılamadı (" + e.getDescription() + ")");
+            }
+
+            @Override
             public void onReceivedSslError(WebView v, SslErrorHandler handler, SslError e) {
                 handler.cancel();
                 if (e.getUrl() != null && e.getUrl().equals(v.getUrl())) finish(null, "güvenli bağlantı kurulamadı");

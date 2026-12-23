@@ -17,12 +17,9 @@ import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.provider.Browser;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.JsResult;
@@ -49,7 +46,6 @@ public class MainActivity extends Activity {
     static final String ACTION_OPEN = "io.github.mmahsumektiren.lensapp.OPEN";
     private static final int PICK_FILE = 7;
 
-    private final Handler h = new Handler(Looper.getMainLooper());
     private final List<PageFetcher> fetchers = new ArrayList<>();
     private FrameLayout root;
     private WebView web;
@@ -57,7 +53,7 @@ public class MainActivity extends Activity {
     // static: sistem ekranı baştan kurarsa bekleyen paylaşım kaybolmasın
     private static String launch;        // sayfanın alacağı paylaşım/kısayol (JSON)
     private static boolean clipWanted;   // kutucuktan gelindi: pano ancak pencere öne gelince okunabilir
-    private boolean ready, keyboard, holdSplash = true;
+    private boolean ready, keyboard;
     volatile boolean focused;
     Speaker speaker;
 
@@ -86,27 +82,10 @@ public class MainActivity extends Activity {
         setupInsets();
         setupWeb();
 
-        // açılış simgesi, sayfa hazır olana kadar kalsın (beyaz/boş ekran görünmesin); en çok 4 sn
-        root.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
-            @Override
-            public boolean onPreDraw() {
-                if (holdSplash) return false;
-                root.getViewTreeObserver().removeOnPreDrawListener(this);
-                return true;
-            }
-        });
-        h.postDelayed(this::releaseSplash, 4000);
-
         boolean fromHistory = (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
         if (saved == null && !fromHistory) take(getIntent()); // eski paylaşımı ikinci kez açma
         web.loadUrl(Assets.HOME);
         shortcuts();
-    }
-
-    private void releaseSplash() {
-        if (!holdSplash) return;
-        holdSplash = false;
-        root.invalidate();
     }
 
     private void setupWeb() {
@@ -280,7 +259,6 @@ public class MainActivity extends Activity {
 
     void pageReady() {
         ready = true;
-        h.postDelayed(this::releaseSplash, 60);
         js("lensNative.keyboard(" + keyboard + ")");
         deliver();
     }
@@ -405,7 +383,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         unregisterReceiver(installResult);
-        h.removeCallbacksAndMessages(null);
         for (PageFetcher f : new ArrayList<>(fetchers)) f.cancel();
         speaker.close();
         if (web != null) {

@@ -504,6 +504,15 @@ class Emu:
             self.sh('svc', s, 'enable' if on else 'disable')
         poll(lambda: up() == on, timeout, 'ağın ' + ('açılması' if on else 'kapanması'), 1)
 
+    def ensure_net(self):
+        """Emülatörün Wi-Fi'ı bazen internetsiz kalıyor (DNS çözülmüyor): düzelene kadar aç-kapat."""
+        ok = lambda: '1 received' in self.sh('ping', '-c', '1', '-W', '2', 'github.com') or 'bytes of data' in self.sh('ping', '-c', '1', '-W', '2', 'github.com')
+        for _ in range(4):
+            try: return poll(ok, 12, 'emülatörde internet')
+            except TestFail:
+                self.sh('svc', 'wifi', 'disable'); time.sleep(2); self.sh('svc', 'wifi', 'enable')
+        raise TestFail('emülatörde internet yok')
+
     def night(self, on):
         self.sh('cmd', 'uimode', 'night', 'yes' if on else 'no')
 
