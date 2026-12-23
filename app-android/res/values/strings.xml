@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lens</string>
+    <string name="menu_label">Lens</string>
+    <string name="yes">Evet</string>
+    <string name="sc_review">Tekrar</string>
+    <string name="sc_paste">Panodan ekle</string>
+    <string name="no_browser">Bağlantıyı açacak tarayıcı bulunamadı.</string>
+    <string name="update_failed">Güncelleme kurulamadı.</string>
+</resources>

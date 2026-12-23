@@ -643,3 +643,7 @@ html.dev body::after {
 .foot { display: flex; gap: var(--s2); }
 .foot-btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: var(--s2) var(--s3); border-radius: var(--r-pill); background: none; border: 1px solid var(--line); color: var(--muted); font-size: var(--fs-2); font-weight: 600; }
 .foot-btn.on { color: var(--text); border-color: var(--text); }
+
+/* Android uygulaması (native.js): klavye açıkken alt sekmeler yer kaplamasın */
+html.kbd .tabs { display: none; }
+html.app { -webkit-tap-highlight-color: transparent; }

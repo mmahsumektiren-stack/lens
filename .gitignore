@@ -1,2 +1,4 @@
 tests/out/
 __pycache__/
+app-android/build/
+app-android/tests/out/

@@ -1073,6 +1073,7 @@ async function loadTweetText(tweetUrl, id) {
 async function checkClipboard() {
   const banner = $('#clipBanner');
   if (!navigator.clipboard?.readText || document.visibilityState !== 'visible') return;
+  if (window.lensNative && !lensNative.clipChanged()) return; // uygulamada: pano değişmediyse hiç okuma
   if (currentView === 'add' && $('#addText').value.trim()) return;
   try {
     // izin bir kez verildiyse dokunmadan okunabilir; verilmediyse sessizce geçer
@@ -1113,8 +1114,7 @@ async function runNetTest() {
 function renderSvcLog() { const el = $('#svcLog'); if (el) el.innerHTML = svcLogHTML(); }
 
 /* ---------- paylaşımdan gelen veri ---------- */
-function handleLaunchParams() {
-  const p = new URLSearchParams(location.search);
+function handleLaunchParams(p = new URLSearchParams(location.search)) {
   const text = p.get('text') || '';
   const title = p.get('title') || '';
   const url = p.get('url') || '';
@@ -1145,14 +1145,15 @@ function handleLaunchParams() {
   // Sitenin kendi "Paylaş" düğmesi bağlantıya başlığı ya da ilk cümleyi ekler: kısa metin + düz sayfa bağlantısı da
   // sayfa paylaşımıdır → okuyucu. (Seçilip paylaşılan metin ya bağlantısızdır ya da Chrome'un #:~:text= bağlantısını taşır.)
   const pageShare = source && !tweetId && !/#:~:text=/.test(source) && wordCount(cleanShared(text)) < 60;
+  const phone = { phoneFirst: true }; // Android uygulamasında paylaşılan sayfa önce telefonda açılır (tarayıcıda etkisiz)
   if (pageShare && cleanShared(text)) {
     history.replaceState(null, '', location.pathname);
-    importArticle(source, cleanShared(title) || cleanShared(text).slice(0, 160));
+    importArticle(source, cleanShared(title) || cleanShared(text).slice(0, 160), phone);
     return;
   }
   if (!cleanShared(text) && source && !tweetId) {
     history.replaceState(null, '', location.pathname);
-    importArticle(source, cleanShared(title));
+    importArticle(source, cleanShared(title), phone);
     return;
   }
   const body = cleanShared(text) || (tweetId ? '' : cleanShared(title));
@@ -1216,11 +1217,11 @@ function handleLaunchParams() {
   await loadOxford(); // kart satırlarındaki Oxford etiketi için
   await pruneSightings().catch(() => {});
   refreshBadges();
-  handleLaunchParams();
+  if (window.lensNative) lensNative.start(); else handleLaunchParams();
   enrichPending();
   checkClipboard();
   if ('speechSynthesis' in window) speechSynthesis.getVoices();
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  if (!window.lensNative && 'serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});

@@ -231,13 +231,16 @@ async function importRedditData(raw, url) {
   }
 }
 
+let importSeq = 0; // yeni bir yazı istenince eskisinin geç gelen sonucu ekranı değiştirmesin
 async function importArticle(url, titleHint = '', opts = {}) {
   url = normUrl(url);
   await loadArticles();
   const existing = articles.find((a) => a.url === url);
   if (existing && !looksBlocked(existing.title, existing.blocks)) return openArticle(existing.id);
   if (existing) { await DB.del(existing.id, 'articles'); articles = articles.filter((x) => x !== existing); } // eski engel sayfası kaydını at
+  const seq = ++importSeq;
   show('reader');
+  rd.art = null; // yükleme ekranındayken eski yazının kaldığın yeri bozulmasın
   const host = $('#readerBody');
   $('#readerSite').textContent = hostOf(url);
   host.innerHTML = `<div class="r-loading"><div class="spinner"></div><p>Sayfa sadeleştiriliyor…</p><p class="sub r-url">${esc(titleHint || url)}</p></div>`;
@@ -245,7 +248,17 @@ async function importArticle(url, titleHint = '', opts = {}) {
   if (window.launchErr) logSvc(/^Lens Seçim/.test(window.launchErr) ? 'reddit-telefon' : 'telefon', false, hostOf(url) + ': ' + window.launchErr.replace(/^(telefon|Lens Seçim): /, ''));
   window.launchErr = '';
   // Reddit Jina'yı engelliyor: gönderinin JSON'unu telefondan doğrudan iste
-  if (isReddit(url)) {
+  // (Android uygulaması önce kendi bağlantısıyla alır; Reddit tarayıcıdaki sayfaya izin vermiyor)
+  if (isReddit(url) && window.lensNative) {
+    try {
+      const raw = await lensNative.fetchReddit(url);
+      if (seq !== importSeq) return;
+      return await importRedditData(raw, url);
+    } catch (e) {
+      errs.push('reddit: ' + e.message);
+      logSvc('reddit-telefon', false, e.message);
+    }
+  } else if (isReddit(url)) {
     try {
       const { j, path } = await fetchReddit(url);
       logSvc('reddit', true);
@@ -257,7 +270,11 @@ async function importArticle(url, titleHint = '', opts = {}) {
   }
 
   // Lens Seçim'in telefonda açıp çıkardığı yazı varsa önce onu dene (bot korumasına takılmaz)
-  const svcs = opts.page ? [['telefon', async () => opts.page], ...READ_SVCS] : READ_SVCS;
+  let svcs = opts.page ? [['telefon', async () => opts.page], ...READ_SVCS] : READ_SVCS;
+  if (window.lensNative && !isReddit(url)) { // uygulama sayfayı kendi içinde açabilir: paylaşımda ilk, diğerlerinde son çare
+    const phone = ['telefon', (u) => lensNative.fetchPage(u)];
+    svcs = opts.phoneFirst && !/^(x|twitter|t)\.(com|co)$/.test(hostOf(url)) ? [phone, ...READ_SVCS] : [...READ_SVCS, phone];
+  }
   for (const [name, fn] of svcs) {
     try {
       const a = await fn(url);
@@ -272,6 +289,7 @@ async function importArticle(url, titleHint = '', opts = {}) {
         createdAt: now(), progress: 0, scrollY: 0, trans: {}, via: name
       };
       await saveArticle(art);
+      if (seq !== importSeq) return;
       return openArticle(art.id);
     } catch (e) {
       const m = e.name === 'AbortError' ? 'zaman aşımı' : e.message || 'erişilemedi';
@@ -280,7 +298,8 @@ async function importArticle(url, titleHint = '', opts = {}) {
     }
   }
   store.set('failedImport', { url, title: titleHint, at: now() });
-  if (isReddit(url)) {
+  if (seq !== importSeq) return;
+  if (isReddit(url) && !window.lensNative) {
     host.innerHTML = `<div class="r-loading">${failHTML({
       title: 'Reddit gönderisi buradan açılamadı',
       text: 'Reddit, Lens gibi web uygulamalarının gönderiyi okumasına izin vermiyor. <b>Lens Seçim</b> gönderiyi telefonundan alıp burada açar.',
@@ -296,9 +315,9 @@ async function importArticle(url, titleHint = '', opts = {}) {
   host.innerHTML = `<div class="r-loading">${failHTML({
     title: 'Bu sayfa getirilemedi',
     text: blocked
-      ? 'Site otomatik erişimi engelliyor (bot koruması).' + (opts.page ? '' : ' <b>Telefonla aç</b> sayfayı senin bağlantınla açar, çoğu sitede işe yarar.')
-      : 'Okuma servislerine ulaşılamadı. Tekrar deneyebilir ya da sayfayı telefonla açabilirsin.',
-    primary: opts.page ? null : { label: 'Telefonla aç', ico: 'phone', href: fetchIntentUrl(url), primary: true },
+      ? 'Site otomatik erişimi engelliyor (bot koruması).' + (opts.page || window.lensNative ? '' : ' <b>Telefonla aç</b> sayfayı senin bağlantınla açar, çoğu sitede işe yarar.')
+      : (window.lensNative ? 'Sayfaya ulaşılamadı. Bağlantını kontrol edip tekrar dene.' : 'Okuma servislerine ulaşılamadı. Tekrar deneyebilir ya da sayfayı telefonla açabilirsin.'),
+    primary: opts.page || window.lensNative ? null : { label: 'Telefonla aç', ico: 'phone', href: fetchIntentUrl(url), primary: true },
     secondary: [{ label: 'Sayfayı aç', ico: 'external', href: url }, { label: 'Tekrar dene', ico: 'refresh', id: 'rRetry' }],
     note: 'O da olmazsa: sayfayı Chrome’da aç → yazıya uzun bas → <b>Tümünü seç</b> → <b>Paylaş → Lens</b>.',
     details: errs.join(' · ')
@@ -309,11 +328,14 @@ async function importArticle(url, titleHint = '', opts = {}) {
 /* ---------- tweet'i okuyucuda aç (Kütüphanem'e kaydedilir) ---------- */
 async function openTweet(url, id) {
   await loadOxford();
+  const seq = ++importSeq;
   show('reader');
+  rd.art = null;
   $('#readerSite').textContent = 'x.com';
   const host = $('#readerBody');
   host.innerHTML = `<div class="r-loading"><div class="spinner"></div><p>Tweet getiriliyor…</p></div>`;
   const { tweet, errs } = await getTweetText(url, id);
+  if (seq !== importSeq) return;
   if (!tweet) {
     host.innerHTML = `<div class="r-loading">${failHTML({
       title: 'Tweet metni alınamadı',
@@ -455,6 +477,7 @@ function applyReadPrefs() {
 }
 
 async function openArticle(id) {
+  importSeq++; // süren bir getirme varsa sonucu yalnız Kütüphanem'e kaydedilsin
   await loadOxford();
   if (!articles.length) await loadArticles();
   const a = articles.find((x) => x.id === id) || tempArticles.get(id);
