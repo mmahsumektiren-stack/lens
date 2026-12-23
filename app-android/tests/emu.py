@@ -321,6 +321,7 @@ class Emu:
 
     # ---------- ekran ----------
     def shot(self, name):
+        time.sleep(0.7)  # DOM değişikliği ekrana çizilsin
         try: png = self.adb('exec-out', 'screencap', '-p', binary=True, check=False)
         except subprocess.TimeoutExpired: return None
         path = os.path.join(OUT, re.sub(r'[^\w.-]', '_', name) + '.png')
