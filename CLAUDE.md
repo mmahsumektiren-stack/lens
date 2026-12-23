@@ -54,7 +54,7 @@ Keşfet akışını saatlik yapmak · pano/seçim kartlarına kaynak bağlantıs
 ## Mimari
 
 Build yok: düz HTML/CSS/JS. Script sırası `index.html`'de: icons.js, readability.js, page-extract.js, reader.js, sources.js,
-reader-extras.js, book.js, discover.js, app.js (hepsi global fonksiyonlar; aynı adla iki `const` tanımlama → sayfa çöker, test bunu yakalar).
+reader-extras.js, book.js, discover.js, backup.js, app.js (hepsi global fonksiyonlar; aynı adla iki `const` tanımlama → sayfa çöker, test bunu yakalar).
 
 | Dosya | Görev |
 |---|---|
@@ -64,6 +64,7 @@ reader-extras.js, book.js, discover.js, app.js (hepsi global fonksiyonlar; aynı
 | `book.js` | E-kitap: EPUB açma (kendi zip okuyucusu, `DecompressionStream`; nav/ncx içindekiler, DRM reddi, resimler veri adresi) → `articles`'a `kind: 'book'` (`chapters: [{title,b0,b1,w,w0}]`, `pos`). Okuyucuda bölüm bölüm **sayfalı** görünüm (CSS sütunları, kaydır/kenara dokun/ok tuşları), içindekiler, bölüm sonu özeti; kalıplar (`phCh`) ve "baktığın kelimeler" (`looked[].ch`) bölüm bazında. Blok numaraları kitap boyunca tek |
 | `sources.js` | Engel sayfası tespiti, Reddit yardımcıları, Lens Seçim intent bağlantıları |
 | `discover.js` | Keşfet akışı (`feed` dalındaki `feed.json`, `tools/feeds.py` 3 saatte bir) |
+| `backup.js` | Tam yedek (Ayarlar → Yedek), sürüm 2: `{cards, articles, store}` parça parça Blob; geçici anahtarlar hariç (`BACKUP_SKIP`). İçe aktarma birleştirir, silmez: kartta son tekrarı yeni olan, yazıda son açılan kazanır; tek IndexedDB işlemi, sonra sayfa yenilenir. v1 ve düz kart dizisi de okunur. Android `window.nativeSaveBlob(ad, blob)` verirse dosyayı o kaydeder |
 | `page-extract.js` | Readability → blok listesi (PWA ve Android FetchActivity ortak) |
 | `sw.js` | Önbellek; `/dev/` ile ayrı önek |
 | `oxford.json` | `{h: başlık→seviye, f: çekim→başlık, x: yalnız-5000 başlıklar, e: başlık→"liste\|seviye\|tür;…"}` |
