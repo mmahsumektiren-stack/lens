@@ -3,7 +3,7 @@
     python3 app-android/tests/test_app.py book tts    # yalnız bu senaryolar
 Her senaryo verisi silinmiş uygulamayla başlar; biri kalırsa diğerleri sürer. Çıktılar: app-android/tests/out/
 DİKKAT: uygulamanın verisini siler — yalnız test paketiyle (LENS_PKG) çalıştır."""
-import http.server, json, os, random, socketserver, sys, threading, time, traceback, urllib.request, zipfile
+import http.server, json, os, random, re, socketserver, sys, threading, time, traceback, urllib.request, zipfile
 from http.server import BaseHTTPRequestHandler
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -581,6 +581,7 @@ def update(e):
     want = f'versionCode={json.load(open(os.path.join(nxt, "version.json")))["code"]} '
     poll(lambda: want in e.sh('dumpsys', 'package', e.pkg), 60, 'yeni sürümün kurulması')
     e.close()
+    time.sleep(8)  # sistem kurulumu bitirirken (paket yayınları) açılan süreci kapatır
     e.launch()
     check(e.js('LensNative.versionCode()') > old, 'sürüm değişmedi')
     check(e.js(has_card('reluctant')), 'güncellemede kart kayboldu')
@@ -605,8 +606,16 @@ def run(e, names):
         e.note, e.warn = notes.append, warns.append
         t0, err = time.monotonic(), None
         try:
-            reset(e)
-            SCENARIOS[name](e)
+            try:
+                reset(e)
+                SCENARIOS[name](e)
+            except Exception:
+                # emülatör açılırken Google Play hizmetleri kendini günceller ve ona bağlı uygulamaları kapatır: bizim hatamız değil, bir kez yinele
+                why = re.search(rf'Killing \d+:{re.escape(e.pkg)}/\S+ \(adj -?\d+\): (depends on provider com\.google\.\S+)', e.log())
+                if not why: raise
+                warns.append('sistem süreci kapattı, yinelendi: ' + why[1])
+                reset(e)
+                SCENARIOS[name](e)
         except Exception as x:
             err = str(x) if isinstance(x, TestFail) else f'{type(x).__name__}: {x}'
             if not isinstance(x, (TestFail, emu.PageGone, emu.JSError)): traceback.print_exc()
