@@ -5,6 +5,7 @@
 'use strict';
 if (window.LensNative) window.lensNative = (() => {
   const N = window.LensNative;
+  document.documentElement.classList.add('app');
   const waiting = new Map(); // id → {ok, no, onCheck}
   let seq = 0;
   const ask = (start, onCheck) => new Promise((ok, no) => {
@@ -63,25 +64,47 @@ if (window.LensNative) window.lensNative = (() => {
     return good;
   };
 
-  /* ----- sistem çubuklarının rengi ekranınkine uyar (okuyucunun sepya/koyu zemini dahil) ----- */
-  let lastBars = '';
+  /* ----- kenardan kenara ekran: sayfa saat ve gezinme çubuğunun arkasına da çizilir -----
+     Boşlukları (--safe-t, --safe-b) Java ölçer; saat ve simgeler arkalarındaki renge göre koyu ya da açık olur. */
+  const root = document.documentElement;
+  function insets(t, b) { root.style.setProperty('--safe-t', t + 'px'); root.style.setProperty('--safe-b', b + 'px'); syncBars(); }
+  let lastBars = '', barWait = 0;
   function syncBars() {
-    const el = document.body.classList.contains('reading') ? document.querySelector('#view-reader') : document.body;
-    const m = getComputedStyle(el).backgroundColor.match(/\d+/g);
+    if (barWait) return;
+    barWait = requestAnimationFrame(() => { barWait = 0; if (window.lensReady) drawBars(); });
+  }
+  function drawBars() {
+    const reading = currentView === 'reader', card = !$('#cardView').hidden;
+    const m = getComputedStyle(reading && !card ? $('#view-reader') : document.body).backgroundColor.match(/\d+/g);
     if (!m) return;
     const hex = '#' + m.slice(0, 3).map((x) => (+x).toString(16).padStart(2, '0')).join('');
-    if (hex === lastBars) return;
-    lastBars = hex;
-    N.setBars(hex, 0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2] > 140);
+    const light = 0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2] > 140;
+    const hero = currentView === 'read' && !$('#readTop').hidden && $('#readTop .hero');
+    const clear = !!hero && hero.getBoundingClientRect().bottom > safeTop() + 60;
+    document.body.classList.toggle('top-clear', clear);
+    let top = light; // saatin arkası açık renk mi
+    if (card) top = !$('#cardView .cv-bar')?.classList.contains('on') || light; // seviye renkleri hep açık
+    else if (clear || (reading && $('#view-reader').classList.contains('over'))) top = false; // fotoğraf ya da kapak
+    else if (currentView === 'review' && $('.rv-photo') && !$('.rv-bar')?.classList.contains('on')) top = false;
+    const key = hex + top + light;
+    if (key === lastBars) return;
+    lastBars = key;
+    N.setBars(hex, top, light);
   }
   const mo = new MutationObserver(syncBars);
   mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  mo.observe(root, { attributes: true, attributeFilter: ['data-ui'] });
   mo.observe(document.querySelector('#view-reader'), { attributes: true, attributeFilter: ['data-theme', 'class'] });
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => requestAnimationFrame(syncBars));
+  mo.observe(document.querySelector('#cardView'), { attributes: true, attributeFilter: ['hidden'], childList: true });
+  for (const id of ['#readTop', '#reviewArea']) mo.observe(document.querySelector(id), { attributes: true, attributeFilter: ['hidden'], childList: true });
+  addEventListener('scroll', syncBars, { passive: true, capture: true });
+
+  /* ----- titreşim: telefonun kendi dokunma ayarına uyar ----- */
+  const haptic = (kind) => N.haptic(kind);
+  Object.defineProperty(navigator, 'vibrate', { configurable: true, value: () => { haptic('hold'); return true; } });
 
   /* ----- yazılar: tarayıcıya özel anlatımlar ----- */
   function appTexts() {
-    document.documentElement.classList.add('app');
     SVC_NAMES.telefon = 'Telefonda açma';
     SVC_NAMES['reddit-telefon'] = 'Reddit';
     const g = document.createElement('div');
@@ -143,6 +166,8 @@ if (window.LensNative) window.lensNative = (() => {
     show('read');
   }
 
+  { const [t, b] = N.insets().split(','); root.style.setProperty('--safe-t', t + 'px'); root.style.setProperty('--safe-b', b + 'px'); } // ilk çizimde yerleşim oynamasın
+
   return {
     /* app.js çağırır */
     start() {
@@ -168,6 +193,7 @@ if (window.LensNative) window.lensNative = (() => {
     /* Java çağırır */
     tile: (ok) => toast(ok ? 'Kutucuk eklendi: kopyala → paneli aşağı çek → Lens' : 'Hızlı ayarları aç → düzenle → Lens kutucuğunu sürükle', 5000),
     say: (m) => toast(m, 5000),
+    insets, haptic,
     launch,
     focus: () => checkClipboard(),
     keyboard: (on) => document.documentElement.classList.toggle('kbd', on),
@@ -187,9 +213,11 @@ if (window.LensNative) window.lensNative = (() => {
       stopReadAloud();
       toast('Telefonda İngilizce ses bulunamadı (Ayarlar → Metin okuma)', 4000);
     },
-    // geri tuşu: açık panel → okuyucu → diğer sekmeler → Oku. false: uygulama arka plana geçsin
+    // geri tuşu: açık panel → kart → seçim → okuyucu → diğer sekmeler → Oku. false: uygulama arka plana geçsin
     back() {
       if (!$('#sheet').hidden) { closeSheet(); return true; }
+      if (openCard) { closeCardView(); return true; }
+      if (sel.opt) { const o = sel.opt; endSelect(); o.render(); return true; }
       for (const s of ['#bkToc', '#rPrefs']) if (currentView === 'reader' && !$(s).hidden) { $(s).hidden = true; return true; }
       if (currentView === 'reader') { $('#rBack').click(); return true; }
       if (currentView !== 'read') { show('read'); return true; }

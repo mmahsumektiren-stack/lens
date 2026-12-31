@@ -34,7 +34,10 @@ final class Bridge {
     @JavascriptInterface public String takeLaunch() { return a.takeLaunch(); }
     @JavascriptInterface public void ready() { a.runOnUiThread(a::pageReady); }
     @JavascriptInterface public void closeApp() { a.runOnUiThread(() -> a.moveTaskToBack(true)); }
-    @JavascriptInterface public void setBars(String color, boolean light) { a.runOnUiThread(() -> a.setBars(color, light)); }
+    @JavascriptInterface public void setBars(String color, boolean top, boolean bottom) { a.runOnUiThread(() -> a.setBars(color, top, bottom)); }
+    /** "üst,alt": saat ve gezinme çubuğunun yüksekliği, sayfa pikseliyle. */
+    @JavascriptInterface public String insets() { return a.safeAreas(); }
+    @JavascriptInterface public void haptic(String kind) { a.runOnUiThread(() -> a.haptic(kind)); }
 
     /* ----- sayfa ve Reddit getirme: sonuç lensNative.done(id, …) ile döner ----- */
     @JavascriptInterface public void fetchPage(String id, String url) { a.runOnUiThread(() -> a.fetchPage(id, url)); }

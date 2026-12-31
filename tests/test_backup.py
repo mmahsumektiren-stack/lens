@@ -70,7 +70,7 @@ with sync_playwright() as p:
     A = context(b)
     A.set_input_files('#bookFile', EPUB)
     A.wait_for_selector('#bkPages .w')
-    A.click('#rBack'); A.wait_for_selector('.lib-item')
+    A.click('#rBack'); A.wait_for_selector('#view-read:not([hidden]) [data-open]')
     seed(A, CARDS, [ART], {**STORE, **TRANSIENT})
     settings_tab(A)
     assert 'Gemini anahtarın' in A.inner_text('#view-settings')
@@ -107,7 +107,7 @@ with sync_playwright() as p:
     assert B.input_value('#apiKey') == 'GEMINI-K' and B.is_checked('#autoSpeak') and not B.is_checked('#closeAfterSave')
     assert B.evaluate("[cards.length, location.search]") == [2, '']
     B.click('.tabs [data-view="read"]')
-    B.click(f'.lib-item[data-open="{book["id"]}"]')
+    B.click(f'[data-open="{book["id"]}"]')
     B.wait_for_selector('#bkPages .w:text-is("lighthouse")')
     assert B.evaluate("getComputedStyle(document.querySelector('#view-reader')).getPropertyValue('--r-size').trim()") == '22px' and B.get_attribute('#view-reader', 'data-theme') == 'sepia'
     B.evaluate("bookChapter(1, 'start')")

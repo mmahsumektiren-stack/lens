@@ -129,7 +129,7 @@ def start(e):
     e.note(f"açılış: {r['total']} ms ({r['state']}), kullanıma hazır {r['ready']} sn")
     check(e.js('currentView') == 'read' and e.js("!document.querySelector('#view-read').hidden && !document.querySelector('#paneLib').hidden"), 'uygulama Oku → Kütüphanem ile açılmadı')
     check(e.js("typeof window.LensNative !== 'undefined'"), 'LensNative köprüsü yok')
-    fonts = e.js("""Promise.all(['Instrument Sans Variable', 'Newsreader Variable'].map((f) => document.fonts.load(`16px '${f}'`).then((x) => x.length ? '' : f, () => f))).then((x) => x.filter(Boolean))""")
+    fonts = e.js("""Promise.all(['Figtree Variable', 'Newsreader Variable'].map((f) => document.fonts.load(`16px '${f}'`).then((x) => x.length ? '' : f, () => f))).then((x) => x.filter(Boolean))""")
     check(not fonts, f'yazı tipi yüklenmedi: {fonts}')
     n = e.js('loadOxford().then(() => Object.keys(OX).length)')
     check(n > 4000 and e.js("oxLookup('structures')?.word") == 'structure', f'oxford.json eksik: {n} başlık')
@@ -170,8 +170,12 @@ def save_word(e):
 def delete_card(e):
     seed_card(e)
     tab(e, 'list')
-    e.tap('#cardList .del-btn')  # window.confirm → yerel pencere
-    e.accept_dialog()
+    x, y = e.js("(() => { const r = document.querySelector('#cardList .item .head').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()")
+    e.swipe_css(x, y, x, y, 900)  # basılı tut → seçilir
+    e.wait_for("sel.ids.size === 1 && !document.querySelector('#selBar').hidden", 8, 'basılı tutunca seçme')
+    e.shot('delete_card-secim')
+    no_bars(e, 'seçim barı', '#selBar button')
+    e.tap('#selBar [data-sel="del"]', scroll=False)
     e.wait_for('cards.length === 0', 10, 'kartın silinmesi')
 
 
@@ -224,7 +228,7 @@ def share_while_running(e):
     check(e.pid() == pid, 'uygulama süreci yeniden başladı')
     check(e.js(has_card('reluctant')), 'kart kayboldu')
     e.back()
-    e.wait_for("currentView === 'read' && document.querySelectorAll('#libList .lib-item').length === 2", 10, 'geri → kütüphanede iki yazı')
+    e.wait_for("currentView === 'read' && document.querySelectorAll('#view-read [data-open]').length === 2", 10, 'geri → kütüphanede iki yazı')
 
 
 @scenario
@@ -279,7 +283,7 @@ def reader_word(e):
     e.back()
     e.wait_for("currentView === 'read'", 8, 'geri → kütüphane')
     check(e.is_front(), 'okuyucudan geri uygulamadan çıkardı')
-    e.tap('#libList .lib-item .lib-title')
+    e.tap('#view-read [data-open] .lib-title')
     e.wait_for(f"currentView === 'reader' && Math.abs(scrollY - {y}) < 40", 10, f'okuma yeri ({y:.0f} px) geri gelir')
 
 
@@ -323,7 +327,7 @@ def book(e):
     e.wait_for(f"DB.all('articles').then((a) => JSON.stringify(a[0].pos) === {json.dumps(json.dumps(pos, separators=(',', ':')))})", 10, 'konumun depoya yazılması')
     e.stop()
     e.launch()
-    e.tap('#libList .lib-item .lib-title')
+    e.tap('#view-read [data-open] .lib-title')
     e.wait_for("rd.art?.kind === 'book' && document.querySelectorAll('#bkPages .w').length > 100", 20, 'kitabın yeniden açılması')
     e.wait_for(f'bk.ch === {pos["ch"]} && bk.page === 2', 8, 'kaldığın sayfa')
 
@@ -438,6 +442,7 @@ def external_link(e):
 @scenario
 def rotate_dark(e):
     seed_article(e, open_=False)
+    tab(e, 'settings')  # Oku'da saatin arkasında kapak var
     same = mark(e)
     def looks(dark):
         e.night(dark)
@@ -503,9 +508,14 @@ def offline(e):
         check(e.js('Object.keys(OX).length') > 4000, 'Oxford listesi internetsiz yüklenmedi')
         tab(e, 'list')
         e.tap('#cardList .head .t')
-        e.wait_for("!document.querySelector('#cardList .detail').hidden && document.querySelector('#cardList .detail').textContent.includes('reluctant')", 8, 'kart açılır')
+        e.wait_for("openCard && document.querySelector('#cardView').textContent.includes('reluctant')", 8, 'kart açılır')
+        time.sleep(1)
+        no_bars(e, 'açık kart', '#cvBack', '.cv-foot button', '.cv-top h1')
+        e.shot('offline-kart')
+        e.back()
+        e.wait_for("!openCard && currentView === 'list'", 8, 'geri → kart kapanır')
         tab(e, 'read')
-        e.tap('#libList .lib-item .lib-title')
+        e.tap('#view-read [data-open] .lib-title')
         e.wait_for("currentView === 'reader' && document.querySelectorAll('#readerBody .w').length > 100", 10, 'yazı açılır')
         e.shot('offline-okuyucu')
     finally:
@@ -571,7 +581,7 @@ def process_death(e):
     e.note(f"ölümden dönüş: {r['ready']} sn ({r['state']})")
     check(e.js(has_card('reluctant')), 'kart kayboldu')
     tab(e, 'read')
-    e.wait_for("document.querySelectorAll('#libList .lib-item').length === 1", 8, 'yazı kütüphanede')
+    e.wait_for("document.querySelectorAll('#view-read [data-open]').length === 1", 8, 'yazı kütüphanede')
 
 
 @scenario

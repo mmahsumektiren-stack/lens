@@ -23,25 +23,27 @@ with sync_playwright() as p:
     pg.evaluate("show('list')"); pg.wait_for_timeout(500)
     row=pg.inner_text('#cardList .item[data-id=c1] .m'); print('satır:', row.replace('\n',' '))
     pg.click('#cardList .item[data-id=c1] .head'); pg.wait_for_timeout(300)
-    it='#cardList .item[data-id=c1] '
-    sec=pg.eval_on_selector_all(it+'.detail > *','e=>e.map(x=>x.className)'); print('sıra:', sec)
+    it='#cardView '
+    sec=pg.eval_on_selector_all(it+'.cv-main > *','e=>e.map(x=>x.className)'); print('sıra:', sec)
     sights=pg.inner_text(it+'.sights'); print('yerler:', sights.replace('\n',' | '))
     assert 'compromises are rising' in sights, sights
     assert 'report potential' not in sights, 'kendi tweetindeki cümle başka yer sayılmamalı'
     marks=pg.eval_on_selector_all(it+'.tw-text mark','e=>e.map(x=>x.innerText)'); print('kaynakta işaretli:', marks); assert marks==['compromise','compromises'], marks
-    txt=pg.inner_text(it+'.detail'); tr_hidden=all(w not in txt for w in ['Güvenlik ihlali','uzlaşmak','tedarik zinciri'])
+    txt=pg.inner_text('#cardView'); tr_hidden=all(w not in txt for w in ['Güvenlik ihlali','uzlaşmak','tedarik zinciri'])
     print('ilk açılışta Türkçe yok:', tr_hidden); assert tr_hidden
-    pg.evaluate("document.querySelector('#cardList .item[data-id=c1]').scrollIntoView()"); pg.wait_for_timeout(200)
-    sh=lambda sel,name:(pg.evaluate("s=>{const e=document.querySelector(s);window.scrollTo(0,e.getBoundingClientRect().top+scrollY-110)}",sel),pg.wait_for_timeout(250),pg.screenshot(path=OUT+'/'+name))
-    sh(it,'cv_1.png'); sh(it+'.sights','cv_2.png')
-    pg.click(it+'[data-act=more]'); pg.wait_for_timeout(200)
+    
+    sh=lambda sel,name:(pg.evaluate("s=>{const e=document.querySelector(s);e.scrollIntoView({block:'center'})}",sel),pg.wait_for_timeout(250),pg.screenshot(path=OUT+'/'+name))
+    pg.screenshot(path=OUT+'/cv_1.png'); sh(it+'.sights','cv_2.png')
+    foot=lambda:pg.evaluate("document.querySelector('#cardView .cv-foot').getBoundingClientRect().bottom"); f0=foot(); pg.evaluate("document.querySelector('#cardView').scrollTop=200"); assert foot()==f0==852, 'alt düğmeler kaydırınca yerinde kalmalı'
+    mid=lambda sel:pg.locator(it+sel).first.evaluate("e=>e.scrollIntoView({block:'center'})") # alttaki sabit düğmelerin arkasında kalmasın
+    mid('[data-act=more]'); pg.click(it+'[data-act=more]'); pg.wait_for_timeout(200)
     allt=pg.inner_text(it+'.sights'); print('tümü:', pg.locator(it+'.sights .sight').count()); assert 'urging firms' in allt, allt
-    pg.click(it+'.ex-en >> nth=1'); pg.wait_for_timeout(200)
+    mid('.ex-en'); pg.click(it+'.ex-en >> nth=1'); pg.wait_for_timeout(200)
     print('örnek Türkçesi:', pg.inner_text(it+'.ex-tr'))
     pg.click(it+'.reveal-btn'); pg.wait_for_timeout(300)
     print('anlam:', pg.inner_text(it+'.reveal .meaning'))
     sh(it+'.sights .more-btn, '+it+'.sights .sight:last-child','cv_3.png')
-    pg.click(it+'.head'); pg.click(it+'.head'); pg.wait_for_timeout(200)
-    print('kapat-aç sonrası gizli:', pg.locator(it+'.reveal').count()==0 and pg.locator(it+'.ex-tr').count()==0)
+    pg.click('#cvBack'); pg.wait_for_timeout(200); pg.click('#cardList .item[data-id=c1] .head'); pg.wait_for_timeout(200)
+    assert pg.locator(it+'.reveal').count()==0 and pg.locator(it+'.ex-tr').count()==0, 'kapat-aç sonrası gizli'
     c.close(); b.close()
 srv.terminate(); print('errs',errs)

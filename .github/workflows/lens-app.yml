@@ -3,7 +3,7 @@ name: Lens Android uygulaması
 # android-uygulama dalı: test paketini ve asıl paketi derler, emülatörde dener; hepsi geçerse yayımlar.
 on:
   push:
-    branches: [android-uygulama]
+    branches: [android-uygulama, 'claude/**'] # claude/**: yalnız dener, yayımlamaz
     paths-ignore: ['**.md']
   workflow_dispatch:
 
@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: lens-app
+  group: lens-app-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -79,6 +79,7 @@ jobs:
           gh release upload lens-app-test "$RUNNER_TEMP/ekran-${{ matrix.api }}.zip" --clobber
 
   release:
+    if: github.ref == 'refs/heads/android-uygulama'
     needs: [build, emulator]
     runs-on: ubuntu-24.04
     steps:

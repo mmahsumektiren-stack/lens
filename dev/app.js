@@ -13,7 +13,7 @@ const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(now()) + Mat
    Boş ekran: ikon + başlık + tek cümle + en fazla bir eylem.
    Hata ekranı: başlık + neden + ana eylem + ikincil eylemler + katlanır teknik ayrıntı. */
 function emptyHTML({ ico = 'inbox', title = '', text = '', action = '' }) {
-  return `<div class="empty">${icon(ico, 32, 'empty-ico')}
+  return `<div class="empty">${icon(ico, 32, 'empty-ico e-' + ico)}
     ${title ? `<div class="empty-t">${title}</div>` : ''}${text ? `<p>${text}</p>` : ''}${action}</div>`;
 }
 // eylem: { label, ico, id | href, primary }
@@ -35,9 +35,16 @@ function failHTML({ title, text = '', steps = [], primary = null, secondary = []
   </div>`;
 }
 
-function toast(msg, ms = 2200) {
+function toast(msg, ms = 2200, act = null) { // act: { label, fn } → "Geri al" düğmesi
   const t = $('#toast');
   t.textContent = msg;
+  t.classList.toggle('has-act', !!act);
+  if (act) {
+    const b = document.createElement('button');
+    b.textContent = act.label;
+    b.onclick = () => { t.hidden = true; act.fn(); };
+    t.append(b);
+  }
   t.hidden = false;
   clearTimeout(toast._t);
   toast._t = setTimeout(() => (t.hidden = true), ms);
@@ -68,6 +75,38 @@ const settings = {
   get closeAfterSave() { return store.get('closeAfterSave', true); },
   get autoSpeak() { return store.get('autoSpeak', false); }
 };
+// görünüm: koyu (varsayılan), açık ya da telefona göre; ilk seçim index.html başında yapılır
+const lightMedia = matchMedia('(prefers-color-scheme: light)');
+/* Hareket: yalnız durum değişimini anlatır. Telefonda "animasyonları azalt" açıksa hiçbiri çalışmaz.
+   Açılıp kapanan paneller CSS'te ([hidden] geçişi); burada yalnız JS'in bildiği yönlü hareketler. */
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+function motion(el, from, opt = {}) {
+  if (!el || calm.matches || !el.animate) return;
+  el.animate([from, {}], { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards', ...opt });
+}
+/* Android geri tuşu açık paneli kapatsın (Chrome'un CloseWatcher'ı; yoksa eskisi gibi) */
+const backWatch = {};
+function onBack(key, fn) {
+  if (backWatch[key] || !window.CloseWatcher) return;
+  try {
+    const w = backWatch[key] = new CloseWatcher();
+    w.onclose = () => { if (backWatch[key] === w) { delete backWatch[key]; fn(); } };
+  } catch {}
+}
+function offBack(key) { const w = backWatch[key]; delete backWatch[key]; w?.destroy(); }
+/* telefonun üst çubuğu ekranın rengini alır: açık kartta seviye, okuyucuda okuyucu teması */
+function syncBarColor() {
+  const el = openCard ? $('#cardView') : currentView === 'reader' ? $('#view-reader') : document.documentElement;
+  const v = getComputedStyle(el).getPropertyValue(openCard ? '--lv' : currentView === 'reader' ? '--r-bg' : '--bg').trim();
+  if (v) $('meta[name=theme-color]').content = v;
+}
+function applyUiTheme() {
+  const t = store.get('uiTheme', 'dark');
+  const ui = t === 'auto' ? (lightMedia.matches ? 'light' : 'dark') : t;
+  document.documentElement.dataset.ui = ui;
+  syncBarColor();
+}
+lightMedia.addEventListener('change', applyUiTheme);
 
 /* ---------- servis kaydı ----------
    Dış servislerin (Jina, tweet, Reddit, Gemini…) son 7 gündeki başarı/hata durumu.
@@ -140,7 +179,14 @@ const DB = {
 };
 
 let cards = [];
-async function loadCards() { cards = (await DB.all()) || []; }
+async function loadCards() {
+  cards = (await DB.all()) || [];
+  for (const c of cards) { // eski kayıtlarda kalmış "&amp;"
+    if (c.context) c.context = unAmp(c.context);
+    if (c.tweet?.text) c.tweet.text = unAmp(c.tweet.text);
+    for (const x of c.sightings || []) if (x.s) x.s = unAmp(x.s);
+  }
+}
 async function saveCard(c) {
   await DB.put(c);
   const i = cards.findIndex((x) => x.id === c.id);
@@ -268,6 +314,7 @@ function friendlyGeminiError(e) {
     const h = Math.floor(ms / 3600e3), m = Math.ceil((ms % 3600e3) / 60e3);
     return `Günlük ücretsiz Gemini kotası doldu (tüm modellerde). Yaklaşık ${h ? h + ' sa ' : ''}${m} dk sonra yenilenir.`;
   }
+  if (!navigator.onLine || /failed to fetch|networkerror|load failed/i.test(e.message || '')) return 'İnternete ulaşılamadı. Bağlantını kontrol et.';
   return 'Anlam alınamadı: ' + String(e.message || '').slice(0, 140);
 }
 
@@ -397,8 +444,10 @@ function refreshUI() {
 
 /* ---------- metin hazırlama ---------- */
 const URL_RE = /https?:\/\/\S+/g;
+// X bazı metinleri "&amp;" gibi kodlarla veriyor
+const unAmp = (t) => String(t ?? '').replace(/&(amp|lt|gt|quot|#39);/g, (m, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }[k]));
 function cleanShared(text) {
-  return String(text || '').replace(URL_RE, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  return unAmp(text).replace(URL_RE, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
 }
 function tokenize(text) {
   // kelimeleri noktalama olmadan, ama orijinal sırasıyla
@@ -442,24 +491,39 @@ let currentView = 'read';
 const TITLES = { review: 'Tekrar', read: 'Oku', add: 'Ekle', list: 'Kartlar', settings: 'Ayarlar', reader: '' };
 function show(view) {
   currentView = view;
+  endSelect();
+  hideCard();
+  document.body.classList.remove('reviewing');
   $('#clipBanner').hidden = true; // pano önerisi yalnızca göründüğü ekranda kalır
   $$('.view').forEach((v) => (v.hidden = v.id !== 'view-' + view));
-  $$('.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+  $('.tabs').classList.toggle('off', view === 'add');
+  $$('.tabs button').forEach((b, i) => {
+    const on = b.dataset.view === view;
+    b.classList.toggle('active', on);
+    on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+    if (on && i < 4) $('.tabs').style.setProperty('--i', i); // seçili zemini oraya kaydır
+  });
   $('#title').textContent = TITLES[view];
   document.body.classList.toggle('reading', view === 'reader');
   $('#libAddBtn').hidden = $('#bookAddBtn').hidden = view !== 'read';
+  $('#searchBtn').hidden = view !== 'list';
+  $('.top-acts').hidden = view !== 'read' && view !== 'list';
   if (view !== 'reader' && typeof closeSheet === 'function') { closeSheet(); stopReadAloud(); bookSavePos(); }
   if (view === 'read') { setReadPane(readReturn || 'lib'); readReturn = null; renderDiscover(); renderLibrary().then(drawDiscList); }
-  if (view === 'review') renderReview();
+  if (view === 'review') { reviewState.done = 0; reviewState.last = null; renderReview(); if (reviewState.card) onBack('review', () => show('read')); if (!articles.length) loadArticles().then(() => { if (articles.length && currentView === 'review' && !reviewState.revealed) renderReview(); }); } // yazılar: kartın fotoğrafı için
   if (view === 'list') { renderList(); if (!articles.length) loadArticles().then(() => { if (articles.length && currentView === 'list') renderList(); }); }
   if (view === 'settings') { renderSettings(); renderSourceSettings(); renderSvcLog(); }
   if (view === 'add') renderTokens();
+  if (view !== 'review') offBack('review');
+  closePanels();
+  syncBarColor();
 }
 
 // Oku ekranı: Kütüphanem / Keşfet. Keşfet'ten açılan yazıdan geri dönünce Keşfet'te kalınır.
 let readReturn = null;
 function setReadPane(p) {
-  $('#paneLib').hidden = p !== 'lib';
+  endSelect();
+  $('#paneLib').hidden = $('#readTop').hidden = p !== 'lib';
   $('#paneDisc').hidden = p !== 'disc';
   $('#paneLibBtn').setAttribute('aria-selected', p === 'lib');
   $('#paneDiscBtn').setAttribute('aria-selected', p === 'disc');
@@ -497,11 +561,19 @@ function renderTokens() {
   $('#editTextBtn').hidden = editing;
   $('#clearSelBtn').hidden = !addState.selected.size;
   $('#addHint').textContent = editing
-    ? 'İngilizce bir kelime, kalıp ya da cümle yaz veya yapıştır.'
+    ? ''
     : 'Öğrenmek istediğin kelimeye dokun. Kalıp için ilk ve son kelimesine dokun.';
   const tgt = $('#targetPreview');
   if (addState.selected.size) { tgt.textContent = currentTarget(); tgt.classList.remove('all'); }
-  else { tgt.textContent = hasWords ? `Tüm metin · ${wordCount(text)} kelime` : '—'; tgt.classList.add('all'); }
+  else { tgt.textContent = hasWords ? `Tüm metin · ${wordCount(text)} kelime` : ''; tgt.classList.add('all'); }
+  // seçilen kelimenin Oxford bilgisi, kart listesindeki kutuyla aynı
+  const ox = addState.selected.size ? oxOfCard({ term: currentTarget() }) : null;
+  $('.target').hidden = !hasWords;
+  $('#targetLv').hidden = !ox;
+  $('#targetLv').className = 'lvt L' + (ox ? ox.rows[0].level : 0);
+  $('#targetLv').textContent = ox ? LEVELS[ox.rows[0].level] : '';
+  $('#targetOx').innerHTML = oxCardText(ox, true);
+  $('#saveBtn').classList.toggle('dim', !hasWords);
   $('#saveBtn').textContent = addState.selected.size || !hasWords ? 'Kaydet' : 'Tüm metni kaydet';
   $('#toReaderBtn').hidden = !!addState.tweet || wordCount(text) < 60;
 }
@@ -534,7 +606,7 @@ function tweetHTML(t, bodyHTML) {
     </header>
     <div class="tw-text">${bodyHTML}</div>
     ${photos.length ? `<div class="tw-media n${photos.length}">${photos.map((u) => `<img src="${esc(u)}" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">`).join('')}</div>` : ''}
-    <footer class="tw-foot">${esc(tweetDate(t.date))}${t.url ? ` · <a href="${esc(t.url)}" target="_blank" rel="noopener">X'te aç ${icon('external', 14)}</a>` : ''}</footer>
+    <footer class="tw-foot"><span class="tw-when">${esc(tweetDate(t.date))}</span>${t.url ? `<i class="tw-dot"> · </i><a href="${esc(t.url)}" target="_blank" rel="noopener">X'te aç ${icon('external', 14)}</a>` : ''}</footer>
   </article>`;
 }
 
@@ -579,7 +651,14 @@ function resetAdd() {
 }
 
 /* ----- Tekrar ----- */
-const reviewState = { card: null, revealed: false, mode: 'card' };
+const reviewState = { card: null, revealed: false, mode: 'card', done: 0, last: null };
+// kelimeyi gördüğün yazının ya da tweet'in fotoğrafı (kitap kapağı sayılmaz)
+function cardPhoto(c) {
+  const a = c.article?.id && articles.find((x) => x.id === c.article.id);
+  return (a && a.kind !== 'book' && a.image) || c.tweet?.photos?.[0] || '';
+}
+const termClass = (t) => (t.length > 60 ? ' long' : t.length > 12 ? ' mid' : '');
+const longestWord = (t) => Math.max(4, ...String(t).split(/\s+/).map((w) => w.length)); // en uzun kelime satıra sığsın, ortadan bölünmesin
 
 function pickMode(c) {
   const canCloze = c.ai && c.ai.type !== 'sentence' && c.context && c.context.length > c.term.length + 8 &&
@@ -587,12 +666,28 @@ function pickMode(c) {
   return canCloze && c.srs.reps >= 1 && Math.random() < 0.5 ? 'cloze' : 'card';
 }
 
+// kart geçişi: yeni kart yandan gelir; "Göster"de fotoğraf küçülürken metin yukarı kayar, cevap belirir
+function reviewMotion(kind, before) {
+  const kids = [...document.querySelectorAll('#reviewArea .card > *')].filter((x) => !x.matches('.rv-foot, .rv-gap'));
+  if (kind === 'show') {
+    const photo = $('#reviewArea .rv-photo');
+    if (photo) motion(photo, { height: '48dvh' }, { duration: 360 });
+    kids.forEach((k, i) => (i < before
+      ? motion(k, { translate: photo ? '0 14dvh' : '0 24px' }, { duration: 360 })
+      : motion(k, { opacity: 0, translate: '0 28px' }, { duration: 340, delay: 60 + Math.min(i - before, 4) * 35 })));
+    return;
+  }
+  const x = kind === 'undo' ? '-36px 0' : '36px 0';
+  kids.forEach((k, i) => motion(k, { opacity: 0, translate: x }, { delay: Math.min(i, 4) * 25 }));
+  motion($('#reviewArea .rv-photo img'), { opacity: 0, scale: 1.06 }, { duration: 420 });
+  motion($('#reviewArea .rv-prog span'), { width: before }, { duration: 420 });
+  motion($('#reviewArea .empty'), { opacity: 0, scale: .94 }, { duration: 360 });
+}
 function renderReview() {
   const due = dueCards();
   const pending = cards.filter((c) => c.status === 'pending').length;
   const learned = cards.filter((c) => c.srs.interval >= 21).length;
-  $('#reviewStats').hidden = !cards.length; // hiç kart yokken sıfırlarla dolu kutular gösterme
-  $('#reviewStats').innerHTML = `<span class="now"><b>${due.length}</b> bugün</span><span><b>${cards.length}</b> toplam</span><span><b>${learned}</b> oturmuş</span>`;
+  $('#reviewStats').innerHTML = `<span><b>${cards.length}</b> toplam</span><span><b>${learned}</b> oturmuş</span>`;
   const area = $('#reviewArea');
 
   if (!reviewState.card || !due.includes(reviewState.card)) {
@@ -601,6 +696,8 @@ function renderReview() {
     if (reviewState.card) reviewState.mode = pickMode(reviewState.card);
   }
   const c = reviewState.card;
+  document.body.classList.toggle('reviewing', !!c);
+  $('#reviewStats').hidden = !!c || !cards.length; // sayılar yalnız tekrar bitince; hiç kart yokken sıfır gösterme
   if (!c) {
     const next = cards.filter((x) => x.status === 'ready').sort((a, b) => a.srs.due - b.srs.due)[0];
     area.innerHTML = cards.length
@@ -613,10 +710,11 @@ function renderReview() {
 
   const a = c.ai || {};
   const wholeTweet = c.tweet && normalizeText(c.term) === normalizeText(c.tweet.text);
+  const kind = `<div class="mode">${oxCardText(oxOfCard(c)) || esc(typeLabel(a.type))}</div>`; // terimin altında: Oxford satırı, listede yoksa türü
   const front = c.tweet
-    ? `<div class="mode">${reviewState.mode === 'cloze' ? 'Boşluğu doldur' : esc(typeLabel(a.type))}</div>
-       ${reviewState.mode === 'card' && !wholeTweet ? `<div class="term${c.term.length > 60 ? ' long' : ''}"><div>${esc(c.term)}${a.ipa ? `<span class="ipa">${esc(a.ipa)}</span>` : ''}</div>
-         <button class="speak" data-speak="${esc(c.term)}" aria-label="Sesli oku">${icon('speak', 18)}</button></div>` : ''}
+    ? `${reviewState.mode === 'cloze' ? '<div class="mode">Boşluğu doldur</div>' : ''}
+       ${reviewState.mode === 'card' && !wholeTweet ? `<div class="term${termClass(c.term)}" style="--n:${longestWord(c.term)}"><div>${esc(c.term)}${a.ipa ? `<span class="ipa">${esc(a.ipa)}</span>` : ''}</div>
+         <button class="speak" data-speak="${esc(c.term)}" aria-label="Sesli oku">${icon('speak', 18)}</button></div>${kind}` : ''}
        ${tweetHTML(c.tweet, highlight(c.tweet.text, c.term, reviewState.mode === 'cloze'))}
        ${reviewState.mode === 'cloze' ? `<div class="sub">İpucu: ${esc(a.meaning_tr)}</div>` : ''}
        ${wholeTweet ? `<button class="speak with-label" data-speak="${esc(c.term)}">${icon('speak', 18)}<span>Dinle</span></button>` : ''}`
@@ -624,37 +722,36 @@ function renderReview() {
     ? `<div class="mode">Boşluğu doldur</div>
        <div class="ctx">${highlight(c.context, c.term, true)}</div>
        <div class="sub">İpucu: ${esc(a.meaning_tr)}</div>`
-    : `<div class="mode">${esc(typeLabel(a.type))}</div>
-       <div class="term${c.term.length > 60 ? ' long' : ''}"><div>${esc(c.term)}${a.ipa ? `<span class="ipa">${esc(a.ipa)}</span>` : ''}</div>
-         <button class="speak" data-speak="${esc(c.term)}" aria-label="Sesli oku">${icon('speak', 18)}</button></div>
+    : `<div class="term${termClass(c.term)}" style="--n:${longestWord(c.term)}"><div>${esc(c.term)}${a.ipa ? `<span class="ipa">${esc(a.ipa)}</span>` : ''}</div>
+         <button class="speak" data-speak="${esc(c.term)}" aria-label="Sesli oku">${icon('speak', 18)}</button></div>${kind}
        ${c.context && c.context !== c.term ? `<div class="ctx">${highlight(c.context, c.term)}</div>` : ''}`;
 
   const back = reviewState.revealed ? `
-    ${reviewState.mode === 'cloze' ? `<div class="term${c.term.length > 60 ? ' long' : ''}"><div>${esc(c.term)}${a.ipa ? `<span class="ipa">${esc(a.ipa)}</span>` : ''}</div>
+    ${reviewState.mode === 'cloze' ? `<div class="term${termClass(c.term)}" style="--n:${longestWord(c.term)}"><div>${esc(c.term)}${a.ipa ? `<span class="ipa">${esc(a.ipa)}</span>` : ''}</div>
       <button class="speak" data-speak="${esc(c.context)}" aria-label="Sesli oku">${icon('speak', 18)}</button></div>` : ''}
     ${detailHTML(c)}
-    <div class="grades">
+    <div class="rv-foot"><div class="grades glass">
       ${['Bilmedim', 'Zor', 'İyi', 'Kolay'].map((l, g) => `<button class="g${g}" data-grade="${g}">${l}<small>${SRS.label(c.srs, g)}</small></button>`).join('')}
-    </div>` : `<button id="revealBtn" class="primary block-btn">Göster</button>`;
+    </div></div>` : `<div class="rv-foot"><button id="revealBtn" class="primary block-btn glass">Göster</button></div>`;
 
-  area.innerHTML = `<div class="card">${front}${back}</div>`;
+  const photo = cardPhoto(c), total = reviewState.done + due.length;
+  area.innerHTML = `${photo ? `<div class="rv-amb"><img src="${esc(photo)}" alt="" referrerpolicy="no-referrer"></div><div class="rv-photo${reviewState.revealed ? ' small' : ''}"><img src="${esc(photo)}" alt="" referrerpolicy="no-referrer" onerror="document.querySelector('#reviewArea .card').classList.remove('photo'); document.querySelector('.rv-amb')?.remove(); this.parentNode.remove()"></div>` : ''}
+    <div class="rv-bar"><button class="icon-btn glass" id="rvClose" aria-label="Tekrarı kapat">${icon('close', 24)}</button>
+      <div class="rv-prog"><span style="width:${Math.round(reviewState.done / total * 100)}%"></span></div><span>${reviewState.done + 1} / ${total}</span>
+      ${reviewState.last ? `<button class="icon-btn glass" id="rvUndo" aria-label="Son notu geri al">${icon('review', 21)}</button>` : ''}</div>
+    <div class="card${photo ? ' photo' : ''}${reviewState.revealed ? ' open' : ''}">${front}<div class="rv-gap"></div>${back}</div>`;
+  window.scrollTo(0, 0);
+  rvTone();
   if (settings.autoSpeak && !reviewState.revealed && reviewState.mode === 'card') speak(c.term);
 }
 
-function detailHTML(c) {
-  const a = c.ai || {};
-  return `<div class="block">
-      <div class="meaning">${esc(a.meaning_tr)}</div>
-      ${a.pos ? `<div class="sub">${esc(a.pos)}</div>` : ''}
-      ${a.explanation_tr ? `<p>${esc(a.explanation_tr)}</p>` : ''}
-    </div>
-    ${a.context_tr && c.context !== c.term ? `<div class="block"><div class="sub">Gördüğün yerde:</div><p>${esc(a.context_tr)}</p></div>` : ''}
-    ${(a.key_phrases || []).length ? `<div class="block"><div class="sub">Öne çıkanlar</div>${a.key_phrases.map((k) => `<p><b>${esc(k.en)}</b> — ${esc(k.tr)}</p>`).join('')}</div>` : ''}
-    ${(a.examples || []).length ? `<div class="block"><div class="sub">Örnekler</div>${a.examples.map((x) =>
-      `<div class="ex"><div>${esc(x.en)} <button class="speak" data-speak="${esc(x.en)}" aria-label="Sesli oku">${icon('speak', 16)}</button></div><div class="tr">${esc(x.tr)}</div></div>`).join('')}</div>` : ''}
-    ${(a.synonyms || []).length ? `<div class="chips">${a.synonyms.map((s) => `<span class="chip">${esc(s)}</span>`).join('')}</div>` : ''}
+const rvTone = () => $('.rv-bar')?.classList.toggle('on', scrollY > 24); // kaydırınca üst çubuk dolu
+
+function detailHTML(c) { // tekrar ekranının cevabı: açık kartla aynı parçalar
+  return `<div class="reveal">${meaningHTML(c)}</div>
+    ${examplesHTML(c, true)}
     ${sightingsHTML(c)}
-    ${c.source ? `<a class="sub" href="${esc(c.source)}" target="_blank" rel="noopener">${c.article ? icon('article', 16) + ' ' + esc(c.article.title) + ' · ' + esc(c.article.site) : 'Kaynağa git'} ${icon('external', 14)}</a>` : c.article && !c.tweet ? `<span class="sub">${icon('book', 16)} ${esc(c.article.title)} · ${esc(c.article.site)}</span>` : ''}`;
+    ${c.source && !c.tweet ? `<a class="src-link" href="${esc(c.source)}" target="_blank" rel="noopener">${c.article ? icon('article', 14) + `<span>${esc(c.article.title)} · ${esc(c.article.site)}</span>` : '<span>Kaynağa git</span>'}${icon('external', 12)}</a>` : c.article && !c.tweet ? `<span class="src-link">${icon('book', 14)}<span>${esc(c.article.title)} · ${esc(c.article.site)}</span></span>` : ''}`;
 }
 
 // Kartlar ekranında "Türkçe anlamı göster" ile açılan kısım: yalnız anlam/açıklama (örnekler ve geçtiği yerler ayrı)
@@ -666,14 +763,14 @@ function meaningHTML(c) {
     ${(a.key_phrases || []).length ? `<div class="m-sub"><div class="sec-h"><span>Öne çıkanlar</span></div>${a.key_phrases.map((k) => `<p><b>${esc(k.en)}</b> — ${esc(k.tr)}</p>`).join('')}</div>` : ''}
     ${(a.synonyms || []).length ? `<div class="chips">${a.synonyms.map((s) => `<span class="chip">${esc(s)}</span>`).join('')}</div>` : ''}`;
 }
-function examplesHTML(c) {
+function examplesHTML(c, open = openReveal.has(c.id)) {
   const ex = c.ai?.examples || [];
   if (!ex.length) return '';
-  return `<section class="sec"><div class="sec-h"><span>Örnekler</span><small>Türkçesi için dokun</small></div>
-    ${ex.map((x, i) => { const on = openEx.has(c.id + ':' + i); return `<div class="ex2${on ? ' on' : ''}">
+  return `<section class="sec exs"><div class="sec-h"><span>Örnekler</span>${open ? '' : '<small>Türkçesi için dokun</small>'}</div>
+    <div class="cv-box">${ex.map((x, i) => { const on = open || openEx.has(c.id + ':' + i); return `<div class="ex2${on ? ' on' : ''}">
       <button class="ex-en" data-act="ex" data-id="${esc(c.id)}" data-i="${i}" aria-expanded="${on}">${esc(x.en)}</button>
       <button class="speak" data-speak="${esc(x.en)}" aria-label="Sesli oku">${icon('speak', 16)}</button>
-      ${on && x.tr ? `<div class="ex-tr">${esc(x.tr)}</div>` : ''}</div>`; }).join('')}
+      ${on && x.tr ? `<div class="ex-tr">${esc(x.tr)}</div>` : ''}</div>`; }).join('')}</div>
   </section>`;
 }
 // metinde kartın geçtiği her yeri işaretle: kelime çekimleriyle (compromise → compromises), kalıp olduğu gibi
@@ -698,7 +795,7 @@ function sourceHTML(c) {
   const body = c.tweet ? tweetHTML(c.tweet, markAll(c.tweet.text, c.term)) : c.context && c.context !== c.term ? `<div class="ctx">${markAll(c.context, c.term)}</div>` : '';
   const link = !c.tweet && c.source ? `<a class="src-link" href="${esc(c.source)}" target="_blank" rel="noopener">${c.article ? icon('article', 14) + `<span>${esc(c.article.title)} · ${esc(c.article.site)}</span>` : `<span>${esc(hostOf(c.source) || 'Kaynağa git')}</span>`}${icon('external', 12)}</a>`
     : !c.tweet && c.article ? `<span class="src-link">${icon('book', 14)}<span>${esc(c.article.title)} · ${esc(c.article.site)}</span></span>` : ''; // kitap: bağlantısız
-  return body || link ? `<section class="sec"><div class="sec-h"><span>Kaynak</span></div>${body}${link}</section>` : '';
+  return body || link ? `<section class="sec src">${body}${link}</section>` : '';
 }
 
 function typeLabel(t) {
@@ -725,58 +822,205 @@ function fmtDue(ts) {
 async function grade(g) {
   const c = reviewState.card;
   if (!c) return;
+  reviewState.last = { id: c.id, srs: { ...c.srs }, lastReviewed: c.lastReviewed };
+  reviewState.done++;
   c.srs = SRS.next(c.srs, g);
   c.lastReviewed = now();
   await saveCard(c);
   reviewState.card = null;
   refreshBadges();
+  const w = $('#reviewArea .rv-prog span')?.style.width || '0%';
   renderReview();
+  if (!reviewState.card) offBack('review');
+  reviewMotion('next', w);
+}
+
+async function undoGrade() {
+  const l = reviewState.last, c = l && cards.find((x) => x.id === l.id);
+  reviewState.last = null;
+  if (!c) return renderReview();
+  c.srs = l.srs;
+  c.lastReviewed = l.lastReviewed;
+  await saveCard(c);
+  reviewState.done = Math.max(0, reviewState.done - 1);
+  Object.assign(reviewState, { card: c, revealed: false, mode: 'card' });
+  refreshBadges();
+  const w = $('#reviewArea .rv-prog span')?.style.width || '100%';
+  renderReview();
+  onBack('review', () => show('read'));
+  reviewMotion('undo', w);
 }
 
 /* ----- Kartlar listesi ----- */
-const openItems = new Set();
+let openCard = null; // tam ekran açık kartın id'si
+let levelFilter = 'all'; // all | 1…5 (A1…C1) | ph (kalıplar)
 const openDicts = new Set();
 const openReveal = new Set(); // anlamı açılmış kartlar; kart kapanınca sıfırlanır (kendini yoklamak için)
 const openEx = new Set(); // Türkçesi açılmış örnekler (kartId:sıra)
 const openMore = new Set(); // tüm geçtiği yerleri gösterilen kartlar
+const LEVEL_CHIPS = [['all', 'Hepsi'], ['5', 'C1'], ['4', 'B2'], ['3', 'B1'], ['2', 'A2'], ['1', 'A1'], ['ph', 'Kalıp']];
+const isPhrase = (c) => ['phrase', 'idiom', 'phrasal_verb'].includes(c.ai?.type) || (/\s/.test(c.term.trim()) && c.ai?.type !== 'sentence' && wordCount(c.term) < 7);
 function renderList() {
   const q = $('#search').value.trim().toLowerCase();
+  if (q) $('#view-list').classList.add('searching');
+  $('#levelBar').innerHTML = LEVEL_CHIPS.map(([k, l]) => `<button class="chip${+k ? ' L' + k : k === 'ph' ? ' LP' : ''}${levelFilter === k ? ' on' : ''}" data-lv="${k}" aria-pressed="${levelFilter === k}">${l}</button>`).join('');
+  const lv = +levelFilter || 0;
   const list = cards
     .filter((c) => !q || c.term.toLowerCase().includes(q) || (c.ai?.meaning_tr || '').toLowerCase().includes(q) || (c.context || '').toLowerCase().includes(q))
-    .sort((a, b) => b.createdAt - a.createdAt);
+    .map((c) => ({ c, ox: oxOfCard(c) }))
+    .filter(({ c, ox }) => (lv ? ox?.rows.some((e) => e.level === lv) : levelFilter === 'ph' ? isPhrase(c) : true))
+    .sort((a, b) => b.c.createdAt - a.c.createdAt);
   const pending = cards.filter((c) => c.status === 'pending');
   const bar = $('#pendingBar');
   bar.hidden = !pending.length;
   bar.innerHTML = pending.length
-    ? `<span>${pending.length} kart AI bekliyor${pending[0].error ? ` · ${esc(pending[0].error).slice(0, 80)}` : ''}</span><button class="ghost sm" id="retryBtn">Tekrar dene</button>`
+    ? `<span>${pending.length} kart AI bekliyor${pending[0].error ? ` · ${esc(pending[0].error.slice(0, 80))}` : ''}</span><button class="ghost sm" id="retryBtn">Tekrar dene</button>`
     : '';
-  $('#cardList').innerHTML = list.length ? list.map((c) => `
-    <li class="item" data-id="${c.id}">
-      <div class="head" data-toggle="${c.id}">
-        <div><div class="t">${esc(c.term)}</div>
-          <div class="m">${(n => n ? `<span class="seen-n" title="Başka yerlerde gördün">${icon('eye', 12)}${n}</span> ` : '')(allSightings(c).length)}${oxCardHTML(c)}${c.status === 'ready' ? (c.ai.basic ? ' <span class="tag-pending">temel</span>' : '') : ' <span class="tag-pending">AI bekliyor</span>'}</div></div>
-        <div class="side">
-          <div class="due">${esc(fmtAdded(c.createdAt))}</div>
-          <button class="icon-btn del-btn" data-act="del" data-id="${c.id}" aria-label="Kartı sil">${icon('trash', 18)}</button>
-        </div>
-      </div>
-      <div class="detail" ${openItems.has(c.id) ? '' : 'hidden'}>
-        ${sourceHTML(c)}
-        ${sightingsHTML(c, openMore.has(c.id))}
-        ${c.status === 'ready' ? `${examplesHTML(c)}
-          <button class="reveal-btn${openReveal.has(c.id) ? ' open' : ''}" data-act="reveal" data-id="${c.id}" aria-expanded="${openReveal.has(c.id)}">${icon('eye', 18)}<span>${openReveal.has(c.id) ? 'Türkçe anlamı gizle' : 'Türkçe anlamı göster'}</span>${icon('down', 18)}</button>
-          ${openReveal.has(c.id) ? `<div class="reveal">${meaningHTML(c)}</div>` : ''}` : `<div class="sub pend-note">Anlam hazırlanıyor…</div>`}
-        <div class="item-acts">
-          <div class="foot">
-            <button class="foot-btn${openDicts.has(c.id) ? ' on' : ''}" data-act="dict" data-id="${c.id}">${icon('dict', 16)}<span>Sözlük</span></button>
-            <button class="foot-btn" data-act="regen" data-id="${c.id}">${icon('sparkle', 16)}<span>AI’yı yenile</span></button>
-          </div>
-          ${openDicts.has(c.id) ? `<div class="dict-box">${dictPanelHTML(c.term)}</div>` : ''}
-        </div>
-      </div>
-    </li>`).join('') : q
+  $('#cardList').innerHTML = list.length ? list.map(({ c, ox }) => {
+    const level = ox && (lv || ox.rows[0].level); // süzgeç açıkken kutu o seviyeyi gösterir (close: A1 v. · B2 n.)
+    const meta = [oxCardText(ox, true), c.status !== 'ready' ? '<span class="tag-pending">AI bekliyor</span>' : c.ai.basic ? '<span class="tag-pending">temel</span>' : ''].filter(Boolean).join(' · ');
+    return `<li class="item${sel.ids.has(c.id) ? ' sel' : ''}" data-id="${c.id}">
+      <button class="head" data-toggle="${c.id}">
+        <span class="lvt ${level ? 'L' + level : isPhrase(c) ? 'LP' : 'none'}">${level ? LEVELS[level] : isPhrase(c) ? icon('phrase', 22) : c.ai?.type === 'sentence' ? icon('article', 21) : '<i></i>'}</span>
+        <span><span class="t">${esc(c.term)}</span><span class="m">${meta}</span></span>
+      </button>
+    </li>`;
+  }).join('') : q
     ? emptyHTML({ ico: 'cards', title: 'Eşleşen kart yok', text: `“${esc(q)}” hiçbir kartta geçmiyor.` })
+    : cards.length ? emptyHTML({ ico: 'cards', title: levelFilter === 'ph' ? 'Henüz kalıp yok' : `${LEVELS[lv]} kartın yok`, text: 'Başka bir seviyeye bak.' })
     : emptyHTML({ ico: 'cards', title: 'Henüz kart yok', text: 'Kaydettiğin kelime ve kalıplar burada listelenir.', action: actionHTML({ label: 'Metin ekle', ico: 'plus', id: 'emptyAdd' }) });
+  if (openCard) renderCard();
+}
+
+/* ----- açık kart: tam ekran ----- */
+function renderCard() {
+  const c = cards.find((x) => x.id === openCard);
+  if (!c) return hideCard();
+  const box = $('#cardView'), top = box.scrollTop;
+  const foc = box.contains(document.activeElement) && document.activeElement.dataset.act;
+  const ox = oxOfCard(c), n = c.term.length, shown = openReveal.has(c.id), dict = openDicts.has(c.id);
+  box.className = 'cv L' + (ox ? ox.rows[0].level : isPhrase(c) ? 'P' : 0) + (c.tweet && normalizeText(c.term) === normalizeText(c.tweet.text) ? ' whole' : '');
+  box.innerHTML = `
+    <div class="cv-bar"><button class="icon-btn glass" id="cvBack" aria-label="Kartlara dön">${icon('back', 24)}</button></div>
+    <header class="cv-top"><span class="cv-date">${esc(fmtAdded(c.createdAt))}</span>
+      <h1 style="--n:${longestWord(c.term)}"${n > 60 ? ' class="x"' : n > 22 ? ' class="s"' : n > 10 ? ' class="m"' : ''}>${esc(c.term)}</h1>
+      <div class="cv-ox">${oxCardText(ox)}</div>
+    </header>
+    <div class="cv-main">
+      ${sourceHTML(c)}
+      ${c.status !== 'ready' ? '<div class="sub">Anlam hazırlanıyor…</div>' : shown ? `<div class="reveal">${meaningHTML(c)}</div>` : ''}
+      ${sightingsHTML(c, openMore.has(c.id))}
+      ${c.status === 'ready' ? examplesHTML(c) : ''}
+      ${dict ? `<div class="dict-box">${dictPanelHTML(c.term)}</div>` : ''}
+      <div class="cv-tools">
+        <button class="foot-btn" data-act="regen" data-id="${c.id}">${icon('sparkle', 18)}<span>AI’yı yenile</span></button>
+        <button class="foot-btn del" data-act="del" data-id="${c.id}">${icon('trash', 18)}<span>Kartı sil</span></button>
+      </div>
+    </div>
+    <div class="cv-foot">
+      ${c.status === 'ready' ? `<button class="reveal-btn glass${shown ? ' open' : ''}" data-act="reveal" data-id="${c.id}" aria-expanded="${shown}">${icon('eye', 22)}<span>${shown ? 'Türkçesini gizle' : 'Türkçesini göster'}</span></button>` : '<span></span>'}
+      <button class="glass" data-speak="${esc(c.term)}" aria-label="Sesli oku">${icon('speak', 22)}</button>
+      <button class="glass${dict ? ' on' : ''}" data-act="dict" data-id="${c.id}" aria-label="Sözlük" aria-pressed="${dict}">${icon('dict', 22)}</button>
+    </div>`;
+  box.scrollTop = top;
+  if (foc) box.querySelector(`[data-act="${foc}"]`)?.focus({ preventScroll: true });
+}
+function showCard(id) {
+  openCard = id;
+  $('#cardView').hidden = false;
+  document.body.classList.add('card-open');
+  renderCard();
+  $('#cardView').scrollTop = 0;
+  $('#cvBack').focus({ preventScroll: true });
+  syncBarColor();
+}
+// kart, listedeki renkli kutusundan büyüyerek açılır, kapanınca oraya döner (hareketin kendisi CSS'te)
+function cardFrom(id) {
+  const r = document.querySelector(`#cardList [data-id="${id}"] .lvt`)?.getBoundingClientRect();
+  const st = $('#cardView').style;
+  st.setProperty('--cx', Math.round(r?.left ?? 16) + 'px');
+  st.setProperty('--cy', Math.round(r ? Math.min(Math.max(r.top, 0), innerHeight - 60) : innerHeight * .4) + 'px');
+}
+function openCardView(id) {
+  history.pushState({ card: id }, '');
+  cardFrom(id);
+  showCard(id);
+  if (settings.autoSpeak) speak(cards.find((c) => c.id === id)?.term || '');
+}
+function closeCardView() { if (history.state?.card) history.back(); else hideCard(); } // popstate → hideCard
+function hideCard() {
+  if (!openCard) return;
+  const id = openCard;
+  openCard = null;
+  if (currentView !== 'list') $('#cardView').classList.add('quick'); // başka ekrana geçiliyor: kutuya dönme
+  $('#cardView').scrollTop = 0; // kutuya renkli üst kısmıyla dönsün
+  $('#cardView').hidden = true;
+  document.body.classList.remove('card-open');
+  // kart kapanınca anlam yine gizlenir
+  openReveal.delete(id); openMore.delete(id); openDicts.delete(id);
+  for (const k of [...openEx]) if (k.startsWith(id + ':')) openEx.delete(k);
+  if (currentView !== 'list') return;
+  renderList();
+  syncBarColor();
+  document.querySelector(`#cardList [data-toggle="${id}"]`)?.focus({ preventScroll: true });
+}
+async function delCards(ids) {
+  const gone = cards.filter((c) => ids.includes(c.id));
+  for (const id of ids) await DB.del(id);
+  cards = cards.filter((c) => !ids.includes(c.id));
+  refreshBadges();
+  return async () => { // "Geri al"
+    for (const c of gone) await DB.put(c);
+    cards.push(...gone.filter((g) => !cards.some((c) => c.id === g.id)));
+    refreshBadges();
+    if (currentView === 'list') renderList();
+  };
+}
+
+/* ----- basılı tutunca seçme ve silme (kartlar ve kütüphane) ----- */
+const sel = { ids: new Set(), opt: null };
+function bindHold(box, itemSel, idOf, opt) {
+  let timer = null, x = 0, y = 0, held = false;
+  const stop = () => { clearTimeout(timer); timer = null; };
+  box.addEventListener('pointerdown', (e) => {
+    const it = e.target.closest(itemSel);
+    held = false;
+    stop();
+    if (!it || sel.opt || e.button > 0) return;
+    x = e.clientX; y = e.clientY;
+    timer = setTimeout(() => { held = true; navigator.vibrate?.(15); toggleSelect(idOf(it), opt); }, 450);
+  });
+  box.addEventListener('pointermove', (e) => { if (timer && Math.hypot(e.clientX - x, e.clientY - y) > 10) stop(); });
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) box.addEventListener(t, stop);
+  box.addEventListener('contextmenu', (e) => { if (e.target.closest(itemSel)) e.preventDefault(); });
+  // seçim açıkken dokunuş açmaz, seçer; parmağı kaldırınca gelen ilk tık yok sayılır
+  box.addEventListener('click', (e) => {
+    const it = e.target.closest(itemSel);
+    if (!it || (!held && !sel.opt)) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    if (held) { held = false; return; }
+    toggleSelect(idOf(it), opt);
+  }, true);
+}
+function toggleSelect(id, opt) {
+  sel.opt = opt;
+  sel.ids.has(id) ? sel.ids.delete(id) : sel.ids.add(id);
+  if (!sel.ids.size) endSelect();
+  else {
+    document.body.classList.add('selecting');
+    onBack('sel', () => { endSelect(); opt.render(); });
+    $('#selBar').hidden = false;
+    $('#selBar').innerHTML = `<div class="sel-in glass"><span>${sel.ids.size} ${opt.noun} seçildi</span><button data-sel="no">Vazgeç</button><button class="del" data-sel="del">${icon('trash', 20)}<span>Sil</span></button></div>`;
+  }
+  opt.render();
+}
+function endSelect() {
+  sel.ids.clear();
+  sel.opt = null;
+  $('#selBar').hidden = true;
+  offBack('sel');
+  document.body.classList.remove('selecting');
 }
 
 /* ----- Ayarlar ----- */
@@ -785,6 +1029,8 @@ function renderSettings() {
   $('#model').value = settings.model;
   $('#closeAfterSave').checked = settings.closeAfterSave;
   $('#autoSpeak').checked = settings.autoSpeak;
+  $('#solidGlass').checked = store.get('solidGlass', false);
+  $$('#uiTheme button').forEach((b) => { const on = b.dataset.uiTheme === store.get('uiTheme', 'dark'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   const ready = cards.filter((c) => c.status === 'ready');
   const reviewedToday = cards.filter((c) => c.lastReviewed && now() - c.lastReviewed < DAY).length;
   $('#statsBox').textContent = `${cards.length} kart · ${ready.length} hazır · son 24 saatte ${reviewedToday} tekrar`;
@@ -848,17 +1094,53 @@ function bind() {
     const sp = e.target.closest('[data-speak]');
     if (sp) return speak(sp.dataset.speak);
     if (e.target.closest('#revealBtn')) {
+      const n = document.querySelectorAll('#reviewArea .card > *:not(.rv-foot):not(.rv-gap)').length;
       reviewState.revealed = true;
       renderReview();
+      reviewMotion('show', n);
       if (settings.autoSpeak) speak(reviewState.card.term);
       return;
     }
+    if (e.target.closest('#rvClose')) return show('read');
+    if (e.target.closest('#rvUndo')) return undoGrade();
     const g = e.target.closest('[data-grade]');
     if (g) grade(+g.dataset.grade);
   });
 
+  window.addEventListener('scroll', () => { if (currentView === 'review') rvTone(); }, { passive: true });
+  $('#uiTheme').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ui-theme]');
+    if (b) { store.set('uiTheme', b.dataset.uiTheme); applyUiTheme(); renderSettings(); }
+  });
+
   $('#search').addEventListener('input', renderList);
-  $('#view-list').addEventListener('click', async (e) => {
+  $('#searchBtn').addEventListener('click', () => {
+    const on = $('#view-list').classList.toggle('searching');
+    $('#searchBtn').setAttribute('aria-expanded', on);
+    if (on) $('#search').focus(); else if ($('#search').value) { $('#search').value = ''; renderList(); }
+  });
+  $('#levelBar').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-lv]');
+    if (b) { levelFilter = b.dataset.lv; endSelect(); renderList(); window.scrollTo(0, 0); }
+  });
+  $('#selBar').addEventListener('click', async (e) => {
+    if (e.target.closest('[data-sel=no]')) { const r = sel.opt.render; endSelect(); return r(); }
+    if (e.target.closest('[data-sel=del]')) {
+      const { opt, ids } = sel, n = ids.size;
+      const undo = await opt.del([...ids]);
+      endSelect();
+      toast(`${n} ${opt.noun} silindi`, 6000, { label: 'Geri al', fn: undo });
+      opt.render();
+    }
+  });
+  // klavye / ekran okuyucu: yazı başlıkları da düğme gibi açılır
+  document.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.lib-title, .disc-title')) { e.preventDefault(); e.target.click(); }
+  });
+  bindHold($('#cardList'), '.item', (el) => el.dataset.id, { noun: 'kart', del: delCards, render: renderList });
+  $('#cardList').addEventListener('click', (e) => { const h = e.target.closest('[data-toggle]'); if (h) openCardView(h.dataset.toggle); });
+  const onList = async (e) => {
+    if (e.target.closest('#cvBack')) return closeCardView();
     const sp = e.target.closest('[data-speak]');
     if (sp) return speak(sp.dataset.speak);
     if (e.target.closest('#retryBtn')) {
@@ -875,10 +1157,8 @@ function bind() {
       const c = cards.find((x) => x.id === act.dataset.id);
       if (!c) return;
       if (act.dataset.act === 'del') {
-        if (!confirm(`"${c.term}" silinsin mi?`)) return;
-        await DB.del(c.id);
-        cards = cards.filter((x) => x.id !== c.id);
-        toast('Silindi');
+        toast('Kart silindi', 6000, { label: 'Geri al', fn: await delCards([c.id]) });
+        closeCardView();
       } else if (act.dataset.act === 'reveal') {
         openReveal.has(c.id) ? openReveal.delete(c.id) : openReveal.add(c.id);
       } else if (act.dataset.act === 'ex') {
@@ -888,6 +1168,9 @@ function bind() {
         openMore.add(c.id);
       } else if (act.dataset.act === 'dict') {
         openDicts.has(c.id) ? openDicts.delete(c.id) : openDicts.add(c.id);
+        renderCard();
+        $('#cardView .dict-box')?.scrollIntoView({ block: 'center' });
+        return;
       } else if (act.dataset.act === 'regen') {
         c.status = 'pending';
         await saveCard(c);
@@ -895,21 +1178,20 @@ function bind() {
         enrichPending();
       }
       refreshBadges();
-      return renderList();
+      return renderCard();
     }
-    const head = e.target.closest('[data-toggle]');
-    if (head) {
-      const id = head.dataset.toggle;
-      if (openItems.has(id)) { openItems.delete(id); openReveal.delete(id); openMore.delete(id); for (const k of [...openEx]) if (k.startsWith(id + ':')) openEx.delete(k); } else openItems.add(id);
-      renderList();
-    }
-  });
+  };
+  $('#view-list').addEventListener('click', onList);
+  $('#cardView').addEventListener('click', onList);
+  // gövde geri düğmesinin altına gelince düğmenin camı zemine uyar
+  $('#cardView').addEventListener('scroll', () => { const m = $('#cardView .cv-main'); if (m) $('#cardView .cv-bar').classList.toggle('on', m.getBoundingClientRect().top < 44); }, { passive: true });
 
   // ayarlar ayrı bir "Kaydet" düğmesi olmadan, değiştikleri anda kaydedilir
   const saveField = (id, fn) => $(id).addEventListener('change', () => { fn(); toast('Kaydedildi'); });
   saveField('#apiKey', () => { store.set('apiKey', $('#apiKey').value.trim()); enrichPending(); });
   saveField('#model', () => store.set('model', $('#model').value.trim() || 'gemini-2.5-flash-lite'));
   saveField('#closeAfterSave', () => store.set('closeAfterSave', $('#closeAfterSave').checked));
+  $('#solidGlass').addEventListener('change', () => { store.set('solidGlass', $('#solidGlass').checked); applyGlass(); });
   saveField('#autoSpeak', () => store.set('autoSpeak', $('#autoSpeak').checked));
   $('#testKey').addEventListener('click', async () => {
     store.set('apiKey', $('#apiKey').value.trim());
@@ -923,37 +1205,7 @@ function bind() {
     }
   });
 
-  $('#exportBtn').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify({ app: 'lens-capture', version: 1, exportedAt: new Date().toISOString(), cards }, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `lens-yedek-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  });
-  $('#importFile').addEventListener('change', async (e) => {
-    const f = e.target.files[0];
-    if (!f) return;
-    try {
-      const data = JSON.parse(await f.text());
-      const list = Array.isArray(data) ? data : data.cards;
-      let n = 0;
-      for (const c of list || []) {
-        if (!c.id || !c.term) continue;
-        c.srs = c.srs || SRS.fresh();
-        c.status = c.ai ? 'ready' : 'pending';
-        await saveCard(c);
-        n++;
-      }
-      toast(n + ' kart içe aktarıldı');
-      refreshBadges();
-      renderSettings();
-      enrichPending();
-    } catch {
-      toast('Dosya okunamadı');
-    }
-    e.target.value = '';
-  });
+  bindBackup();
 
   window.addEventListener('online', () => { $('#netBadge').hidden = true; enrichPending(); });
   window.addEventListener('offline', () => { $('#netBadge').hidden = false; });
@@ -1202,11 +1454,13 @@ function handleLaunchParams() {
 /* ---------- başlat ---------- */
 (async function init() {
   hydrateIcons();
+  applyUiTheme();
   bind();
   bindReader();
   bindBook();
   bindDiscover();
   bindSourceSettings();
+  initGlass();
   $('#netBadge').hidden = navigator.onLine;
   try {
     await loadCards();

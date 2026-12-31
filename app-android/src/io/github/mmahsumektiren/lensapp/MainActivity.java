@@ -18,6 +18,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Browser;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -78,7 +79,10 @@ public class MainActivity extends Activity {
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
         boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        setBars(night ? "#11151e" : "#f4f5f7", !night);
+        // Lens'in kendi görünümü telefonunkinden farklı olabilir: son kullanılan zemin
+        String bg = getPreferences(MODE_PRIVATE).getString("bg", night ? "#000000" : "#ededf1");
+        boolean light = getPreferences(MODE_PRIVATE).getBoolean("light", !night);
+        setBars(bg, light, light);
         setupInsets();
         setupWeb();
 
@@ -186,26 +190,41 @@ public class MainActivity extends Activity {
             }
             Insets b = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
             Insets k = in.getInsets(WindowInsets.Type.ime());
-            v.setPadding(b.left, b.top, b.right, Math.max(b.bottom, k.bottom));
             boolean kb = in.isVisible(WindowInsets.Type.ime());
+            // sayfa çubukların arkasına da çizilir; boşluğu CSS bırakır (--safe-t, --safe-b). Klavye ise sayfayı kısaltır
+            v.setPadding(b.left, 0, b.right, kb ? k.bottom : 0);
+            float d = getResources().getDisplayMetrics().density;
+            String s = Math.round(b.top / d) + "," + (kb ? 0 : Math.round(b.bottom / d));
+            if (!s.equals(safe)) { safe = s; if (ready) js("lensNative.insets(" + s + ")"); }
             if (kb != keyboard) { keyboard = kb; js("lensNative.keyboard(" + kb + ")"); }
             return WindowInsets.CONSUMED;
         });
     }
 
-    void setBars(String color, boolean light) {
+    private volatile String safe = "0,0";
+    String safeAreas() { return safe; }
+
+    /** Dokunma titreşimi: telefonun kendi ayarı kapalıysa çalışmaz. */
+    void haptic(String kind) {
+        if (web == null) return;
+        web.performHapticFeedback("hold".equals(kind) ? HapticFeedbackConstants.LONG_PRESS : HapticFeedbackConstants.CLOCK_TICK);
+    }
+
+    /** color: sayfanın zemini; top/bottom: saatin ve gezinme çubuğunun arkası açık renk mi (simgeler koyu olsun). */
+    void setBars(String color, boolean top, boolean bottom) {
         int c;
         try { c = Color.parseColor(color); } catch (Exception e) { return; }
         root.setBackgroundColor(c);
         if (web != null) web.setBackgroundColor(c);
         getWindow().getDecorView().setBackgroundColor(c);
         if (Build.VERSION.SDK_INT >= 30) {
-            int m = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            int st = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS, nv = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
             WindowInsetsController ctl = getWindow().getInsetsController();
-            if (ctl != null) ctl.setSystemBarsAppearance(light ? m : 0, m);
+            if (ctl != null) ctl.setSystemBarsAppearance((top ? st : 0) | (bottom ? nv : 0), st | nv);
         } else {
-            getWindow().getDecorView().setSystemUiVisibility(light ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
+            getWindow().getDecorView().setSystemUiVisibility((top ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR : 0) | (bottom ? View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0));
         }
+        if (ready) getPreferences(MODE_PRIVATE).edit().putString("bg", color).putBoolean("light", bottom).apply();
     }
 
     @Override
@@ -259,6 +278,7 @@ public class MainActivity extends Activity {
 
     void pageReady() {
         ready = true;
+        js("lensNative.insets(" + safe + ")");
         js("lensNative.keyboard(" + keyboard + ")");
         deliver();
     }

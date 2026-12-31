@@ -2,20 +2,22 @@
 // Asıl Lens (/lens/) ve test kopyası (/lens/dev/) aynı sitede: önbellekleri ayrı adlarla tutulur, birbirine dokunmaz.
 const BASE = new URL('./', self.location).pathname;
 const PREFIX = /\/dev\/$/.test(BASE) ? 'lensdev-' : 'lens-';
-const VERSION = PREFIX + 'v57';
+const VERSION = PREFIX + 'v65';
 const SHELL = [
   './',
   './index.html',
-  './styles.css?v=57',
-  './app.js?v=57',
-  './reader.js?v=57',
-  './sources.js?v=57',
-  './reader-extras.js?v=57',
-  './book.js?v=57',
-  './discover.js?v=57',
-  './icons.js?v=57',
-  './readability.js?v=57',
-  './page-extract.js?v=57',
+  './styles.css?v=65',
+  './app.js?v=65',
+  './glass.js?v=65',
+  './reader.js?v=65',
+  './sources.js?v=65',
+  './reader-extras.js?v=65',
+  './book.js?v=65',
+  './discover.js?v=65',
+  './backup.js?v=65',
+  './icons.js?v=65',
+  './readability.js?v=65',
+  './page-extract.js?v=65',
   './oxford.json?v=7',
   './manifest.webmanifest',
   './icon-192.png',
@@ -23,8 +25,8 @@ const SHELL = [
   './maskable-512.png',
   './fonts/newsreader-latin-wght-normal.woff2',
   './fonts/newsreader-latin-ext-wght-normal.woff2',
-  './fonts/instrument-sans-latin-wght-normal.woff2',
-  './fonts/instrument-sans-latin-ext-wght-normal.woff2'
+  './fonts/figtree-latin-wght-normal.woff2',
+  './fonts/figtree-latin-ext-wght-normal.woff2'
 ];
 
 self.addEventListener('install', (e) => {

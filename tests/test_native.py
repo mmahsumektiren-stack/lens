@@ -12,7 +12,7 @@ const log = (n, ...a) => calls.push([n, ...a]);
 const later = (f, ms = 30) => setTimeout(f, ms);
 const reply = (id, r) => later(() => r.err ? lensNative.done(id, null, r.err) : lensNative.done(id, JSON.stringify(r), null), r.ms || 30);
 window.LensNative = {
-  versionCode: () => 1, versionName: () => '1.1', ready: () => log('ready'), closeApp: () => log('close'), setBars: (c, l) => log('bars', c, l),
+  versionCode: () => 1, versionName: () => '1.1', ready: () => log('ready'), closeApp: () => log('close'), setBars: (c, t, b) => log('bars', c, t, b), insets: () => '40,20', haptic: (k) => log('haptic', k),
   takeLaunch: () => { const l = mock.launch; mock.launch = ''; return l; },
   fetchPage: (id, u) => { log('page', u); reply(id, mock.page[u] || { err: 'yok' }); },
   fetchReddit: (id, u) => { log('reddit', u); reply(id, mock.reddit[u] || { err: 'yok' }); },
@@ -35,7 +35,7 @@ with sync_playwright() as p:
     c.add_init_script(MOCK)
     pg = c.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(U); pg.wait_for_function('window.lensReady === true')
-    assert calls(pg, 'ready') and calls(pg, 'bars'); assert pg.evaluate('currentView') == 'read'
+    assert calls(pg, 'ready'); pg.wait_for_function("calls.some(c => c[0] === 'bars')"); assert pg.evaluate('currentView') == 'read'
     assert not pg.evaluate('navigator.serviceWorker ? navigator.serviceWorker.controller : null')
     # paylaşılan sayfa: önce telefon, Jina'ya hiç gitmez
     A, B, C = 'https://www.reuters.com/a', 'https://www.reuters.com/b', 'https://www.reuters.com/c'
@@ -93,6 +93,12 @@ with sync_playwright() as p:
     pg.evaluate("show('settings')"); pg.click('#appUpd'); pg.wait_for_function("$('#toast').textContent.includes('güncel')")
     pg.evaluate("mock.upd = JSON.stringify({ code: 9, name: '1.9', current: 1 })"); pg.click('#appUpd'); pg.wait_for_function("calls.some(c => c[0] === 'install')")
     pg.locator('#appUpd').scroll_into_view_if_needed(); pg.screenshot(path=OUT + '/native_settings.png')
+    # kenardan kenara: boşluklar CSS'e gelir; geri tuşu açık kartı ve seçimi kapatır; kapağın üstünde saat beyaz
+    assert pg.evaluate("[safeTop(), getComputedStyle(document.documentElement).getPropertyValue('--safe-b').trim()]") == [40, '20px']
+    pg.evaluate("lensNative.insets(30, 10)"); assert pg.evaluate('safeTop()') == 30
+    pg.evaluate("show('read')"); pg.wait_for_selector('.hero'); pg.wait_for_function("calls.filter(c => c[0] === 'bars').pop()[2] === false")
+    pg.evaluate("show('list'); openCardView(cards[0].id)"); assert pg.evaluate('lensNative.back()'); pg.wait_for_function("!openCard && currentView === 'list'")
+    pg.evaluate("toggleSelect(cards[0].id, { noun: 'kart', render: renderList })"); assert pg.evaluate('lensNative.back()') and pg.evaluate("!sel.opt && currentView === 'list'")
     # okuyucu teması çubuk rengine yansır
     pg.evaluate("store.set('readTheme', 'sepia'); openArticle(articles[0].id)"); pg.wait_for_function("calls.filter(c => c[0] === 'bars').pop()[1] === '#f4ecd8'")
     b.close()

@@ -299,7 +299,7 @@ const bookPrefs = {
 
 function bookOpen(a) {
   $('#readerSite').textContent = a.title;
-  $('#bkToc').hidden = true;
+  closePanels();
   bk.ch = Math.min(Math.max(0, a.pos?.ch || 0), a.chapters.length - 1);
   bookRender(a.pos?.b != null ? { b: a.pos.b, i: a.pos.i } : 'start');
   bookChapterSide();
@@ -462,7 +462,7 @@ function bookLift() {
   let lift = 0;
   const w = $('#bkPages .w.sel');
   if (!sh.hidden && w) {
-    const top = sh.getBoundingClientRect().top;
+    const top = sh.offsetTop; // açılış hareketinden etkilenmeyen konum
     const r = w.getBoundingClientRect();
     const bottom = r.bottom + bk.lift, wtop = r.top + bk.lift; // kaydırılmamış konum
     const bar = $('#view-reader .r-bar').getBoundingClientRect().bottom;
@@ -475,7 +475,7 @@ function bookLift() {
 /* ----- içindekiler ----- */
 function bookTocHTML() {
   const a = rd.art;
-  return `<div class="bk-toc-h"><b>İçindekiler</b><span class="sub">%${Math.round(bookFrac() * 100)} okundu</span></div>
+  return `${panelHead('İçindekiler', `<span class="sub">%${Math.round(bookFrac() * 100)} okundu</span>`)}
     <ol class="bk-toc-l">${a.chapters.map((c, i) => `<li><button data-ch="${i}" class="${i === bk.ch ? 'on' : ''}"><span>${esc(c.title)}</span><small>${Math.max(1, Math.round(c.w / 180))} dk</small></button></li>`).join('')}</ol>`;
 }
 function bookPrefsHTML(sizes) {
@@ -517,7 +517,7 @@ async function bookPhrases(a, c) {
 function bookPhrasesHTML(a) {
   const c = bk.ch;
   if (a.phCh?.[c] !== PH_V) return phrasesTried.has(a.id + ':' + c)
-    ? (a.phErr ? `<div class="sub">Kalıplar bulunamadı: ${esc(a.phErr)}</div>` : `<div class="sub">${icon('phrase', 14)} Bu bölümdeki kalıplar aranıyor…</div>`) : '';
+    ? (a.phErr ? `<div class="sub">Kalıplar bulunamadı: ${esc(a.phErr.replace(/^Anlam alınamadı: /, ''))}</div>` : `<div class="sub">${icon('phrase', 14)} Bu bölümdeki kalıplar aranıyor…</div>`) : '';
   const list = (a.phrases || []).map((p, i) => [p, i]).filter(([p]) => p.ch === c);
   if (!list.length) return wordCount(a.blocks.slice(a.chapters[c].b0, a.chapters[c].b1).map((b) => b.text || '').join(' ')) < 40 ? '' : `<div class="sub">Bu bölümde öne çıkan bir kalıp bulunamadı.</div>`;
   return `<h3>Bu bölümdeki kalıplar (${list.length})</h3><ul class="ph-list">${list.map(([p, i]) => phraseItemHTML(p, i)).join('')}</ul>`;
@@ -575,15 +575,15 @@ function bindBook() {
   // içindekiler
   $('#rToc').addEventListener('click', () => {
     const t = $('#bkToc');
-    $('#rPrefs').hidden = true;
-    t.hidden = !t.hidden;
-    if (!t.hidden) { t.innerHTML = bookTocHTML(); t.querySelector('button.on')?.scrollIntoView({ block: 'center' }); }
+    if (!t.hidden) return closePanels();
+    openPanel(t);
+    { t.innerHTML = bookTocHTML(); t.querySelector('button.on')?.scrollIntoView({ block: 'center' }); }
   });
   $('#bkToc').addEventListener('click', (e) => {
     const b = e.target.closest('[data-ch]');
+    if (e.target.closest('[data-panel-close]')) return closePanels();
     if (!b) return;
-    $('#bkToc').hidden = true;
+    closePanels();
     bookChapter(+b.dataset.ch, 'start');
   });
-  $('#rAa').addEventListener('click', () => { $('#bkToc').hidden = true; });
 }

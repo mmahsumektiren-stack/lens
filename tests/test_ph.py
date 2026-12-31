@@ -49,14 +49,14 @@ with sync_playwright() as p:
     print('rastlamalar:', pg.evaluate("cards.filter(c=>c.sightings?.length).map(c=>[c.term,c.sightings.map(s=>s.w+' | '+s.s.slice(0,40))])"))
     # tekrar açınca Gemini'ye yeniden gitmesin
     pg.click('#rBack'); pg.wait_for_timeout(800)
-    print('kütüphane:', pg.inner_text('#libList .lib-diff') if pg.locator('#libList .lib-diff').count() else None)
+    print('kütüphane:', pg.inner_text('#view-read .lib-diff') if pg.locator('#view-read .lib-diff').count() else None)
     pg.screenshot(path=S+'/ph_lib.png')
-    pg.click('#libList [data-open]'); pg.wait_for_timeout(1000)
+    pg.click('#view-read [data-open]'); pg.wait_for_timeout(1000)
     print('ikinci açılış kalıp çağrısı', calls['ph'], '| sightings tekrar eklenmedi:', pg.evaluate("cards.find(c=>c.term==='brake').sightings.length"))
     pg.click('.tabs [data-view=list]') if pg.locator('.tabs').is_visible() else None
     pg.evaluate("show('list')"); pg.wait_for_timeout(300)
     pg.click('#cardList .item[data-id=k1] .head'); pg.wait_for_timeout(300)
-    pg.click('#cardList .item[data-id=k1] .reveal-btn'); pg.wait_for_timeout(300)
-    print('kart detay:', pg.inner_text('#cardList .item[data-id=k1] .sights').replace('\n',' | '))
+    pg.click('#cardView .reveal-btn'); pg.wait_for_timeout(300)
+    print('kart detay:', pg.inner_text('#cardView .sights').replace('\n',' | '))
     b.close()
 srv.terminate(); print('errs',errs)

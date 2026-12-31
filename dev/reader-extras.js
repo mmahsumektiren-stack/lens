@@ -180,11 +180,7 @@ async function ensureDifficulty(list) {
     if (d) { a.diff = d; saveArticle(a); }
   }
 }
-function diffBadge(a) {
-  if (!a.diff) return '';
-  const cls = { A2: 'l2', B1: 'l3', B2: 'l4', C1: 'l5', 'C1+': 'l5' }[a.diff.level] || '';
-  return `<span class="lv ${cls}">${esc(a.diff.level)}</span> <span class="sub">~${a.diff.hard} zor kelime</span>`;
-}
+const diffClass = (a) => ({ A2: 'l2', B1: 'l3', B2: 'l4', C1: 'l5', 'C1+': 'l5' }[a.diff?.level] || '');
 
 /* ---------- kartladığın kelimelere yeni yazılarda rastlamak ----------
    Yazı açılınca kartlarındaki kelime/kalıpların geçtiği cümleler bulunur ve karta "başka yerlerde" örneği olarak eklenir.
@@ -307,7 +303,7 @@ function sightingsHTML(c, all = false) {
   if (!S.length) return '';
   const shown = all ? S : S.slice(0, SIGHT_SHOW);
   return `<section class="sec sights"><div class="sec-h"><span>Başka yerlerde</span><b class="cnt">${S.length}</b></div>
-    ${shown.map((x) => sightLine(x, c)).join('')}
+    <div class="cv-box">${shown.map((x) => sightLine(x, c)).join('')}</div>
     ${S.length > shown.length ? `<button class="more-btn" data-act="more" data-id="${esc(c.id)}">${S.length - shown.length} yer daha göster ${icon('down', 16)}</button>` : ''}
   </section>`;
 }
@@ -390,7 +386,7 @@ function phrasesHTML(a) {
   if (!settings.apiKey) return '';
   if (a.kind === 'book') return bookPhrasesHTML(a);
   if (!a.phrases) return phrasesTried.has(a.id)
-    ? (a.phErr ? `<div class="sub">Kalıplar bulunamadı: ${esc(a.phErr)}</div>` : `<div class="sub">${icon('phrase', 14)} Yazıdaki kalıplar aranıyor…</div>`) : '';
+    ? (a.phErr ? `<div class="sub">Kalıplar bulunamadı: ${esc(a.phErr.replace(/^Anlam alınamadı: /, ''))}</div>` : `<div class="sub">${icon('phrase', 14)} Yazıdaki kalıplar aranıyor…</div>`) : '';
   if (!a.phrases.length) return `<div class="sub">Bu yazıda öne çıkan bir kalıp bulunamadı.</div>`;
   return `<h3>Bu yazıdaki kalıplar (${a.phrases.length})</h3>
     <ul class="ph-list">${a.phrases.map(phraseItemHTML).join('')}</ul>`;
