@@ -141,7 +141,8 @@ a { color: var(--accent-text); }
 /* yazı taşıyan büyük cam: daha kalın, arkası daha bulanık */
 .sheet.glass, .r-prefs.glass, .toast.glass { --gfill: var(--thick); --gb: 14px; }
 html[data-glass="blur"] .glass { --gb: 14px; } html[data-glass="blur"] :is(.sheet, .r-prefs, .toast).glass { --gb: 14px; }
-html[data-glass="solid"] .glass { --gfill: var(--bar); backdrop-filter: none; -webkit-backdrop-filter: none; }
+html[data-glass="solid"][data-glass], html[data-glass="solid"] #view-reader { --glass: var(--bar); --thick: var(--bar); } /* dolgu buradan gelir; renkli düğmeler rengini korur */
+html[data-glass="solid"] .glass { backdrop-filter: none; -webkit-backdrop-filter: none; }
 
 /* ---------- üst başlık: büyük yazı içerikle kayar, düğmeler camda yüzer ---------- */
 .top { position: relative; z-index: 5; display: flex; align-items: center; min-height: 76px; padding: 10px 20px 6px; pointer-events: none; }
@@ -714,6 +715,15 @@ body:has(#view-read:not([hidden]) #readTop:not([hidden]) .hero) .top { color: #f
 #cardList .item { position: relative; } #cardList .item + .item::before { content: ''; position: absolute; z-index: 1; top: 0; left: 88px; right: 0; height: 1px; background: var(--line); }
 .lvt { background: radial-gradient(120% 120% at 25% 0, color-mix(in srgb, var(--lv) 72%, #fff), var(--lv) 55%); }
 .lvt.none { background: var(--surface-2); }
+/* açık kartın gövdesi: büyük asıl cümle, altında beyaz kutularda küçük yazılar */
+.cv { scrollbar-width: none; } .cv::-webkit-scrollbar { display: none; }
+.cv .src .tw-text, .cv .src .ctx { font: 600 25px/1.34 var(--head); letter-spacing: -.018em; }
+.cv .tw { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; } .cv .tw-text, .cv .tw-media { grid-column: 1 / -1; } .cv .tw-head { margin: 6px 0 0; min-width: 0; } .cv .tw-foot { margin-top: 6px; } .cv .tw-when, .cv .tw-dot { display: none; } .cv .tw-foot a { display: inline-flex; align-items: center; min-height: 44px; margin: -12px 0; }
+.cv .sec-h:has(+ .cv-box) { padding: 0 4px; } .cv .sec-h small { font-size: 14px; }
+.cv-box { border-radius: 24px; background: var(--surface); overflow: hidden; } .cv-box > * { padding: 13px 16px; position: relative; } .cv-box > * + *::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; height: 1px; background: var(--line); }
+.cv-box .sight p, .cv-box .ex-en { font-size: 16px; line-height: 1.42; } .cv-box .sight .sight-meta { min-height: 24px; } .cv-box .sight-meta > :is(.dot, .dot + span) { display: none; }
+.cv-box .ex2 { padding: 6px 6px 6px 16px; } .cv-box .ex-tr { padding: 0 10px 8px 0; margin-top: -2px; }
+.cv .foot-btn, .cv .foot-btn.del { color: var(--muted); font-size: 15px; } .cv .foot-btn + .foot-btn { border-left: 1px solid var(--line); border-radius: 0; }
 /* açık kart: renk ve kelime sabit durur, gövde üstüne kayar; düğmeler camda */
 .cv-bar { position: sticky; top: 0; z-index: 3; height: 0; padding: 0 16px; pointer-events: none; }
 .cv-bar .glass { position: absolute; left: 16px; top: 12px; width: 50px; height: 50px; pointer-events: auto; color: var(--text); --gfill: rgba(255,255,255,.34); --glass-b: 1; --glass-s: 1; --glass-sh: 0 6px 18px rgba(0,0,0,.14); color: var(--lv-ink); }
