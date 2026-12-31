@@ -708,6 +708,8 @@ body:has(#view-read:not([hidden]) #readTop:not([hidden]) .hero) .top { color: #f
 #paneDisc .sec-head { margin-top: 0; }
 
 /* ---------- Kartlar: tek beyaz zeminde liste ---------- */
+/* seviye düğmeleri kaydırınca üstte kalır, liste altından geçer */
+#levelBar { position: sticky; z-index: 4; top: 0; margin-top: -8px; margin-bottom: -10px; padding-top: calc(8px + env(safe-area-inset-top, 0px)); padding-bottom: 10px; background: var(--bg); }
 #cardList { border-radius: 28px; background: var(--surface); overflow: hidden; } #cardList:has(.empty) { background: none; }
 #cardList .item { position: relative; } #cardList .item + .item::before { content: ''; position: absolute; z-index: 1; top: 0; left: 88px; right: 0; height: 1px; background: var(--line); }
 .lvt { background: radial-gradient(120% 120% at 25% 0, color-mix(in srgb, var(--lv) 72%, #fff), var(--lv) 55%); }
