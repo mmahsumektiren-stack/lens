@@ -268,21 +268,19 @@ body.reviewing { padding-bottom: 0; }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 #view-list #search { display: none; }
 #view-list.searching #search { display: block; }
-.item .head { width: calc(100% + 32px); margin: 0 -16px; padding: 9px 20px 9px 16px; min-height: 70px; display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 14px; align-items: center; cursor: pointer; color: var(--text); text-align: left; border-radius: 0; font-weight: 400;
+.item .head { width: 100%; padding: 12px 16px; min-height: 80px; display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 16px; align-items: center; cursor: pointer; color: var(--text); text-align: left; border-radius: 0; font-weight: 400;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
-.item .head:active { background: var(--surface); }
-.lvt { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 17px; background: var(--lv); color: var(--lv-ink); font-size: 18px; font-weight: 700; }
+.item .head:active { background: var(--surface-2); }
+.lvt { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; background: var(--lv); color: var(--lv-ink); font-size: 19px; font-weight: 700; }
 .lvt.none { background: var(--surface-2); }
 .lvt.none { color: var(--muted); }
 .lvt i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
-.item .t { font: 600 21px/1.25 var(--head); letter-spacing: -.012em; }
+.item .t { font: 700 26px/1.15 var(--head); letter-spacing: -.025em; }
 .item .m { color: var(--muted); font-size: var(--fs-2); line-height: 1.35; margin-top: 2px; }
 .item .m:empty { display: none; }
-.item .due { font-size: var(--fs-2); color: var(--muted); white-space: nowrap; }
-.list-hint { list-style: none; padding: var(--s4) 0; text-align: center; color: var(--muted); font-size: var(--fs-1); }
 .item.sel .head, .lib-item.sel { background: var(--surface-2); }
-.item.sel .due { font-size: 0; }
-.item.sel .due::after, .lib-item.sel::after, .hero.sel::after { content: '✓'; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 16px; font-weight: 800; }
+.item.sel .head { grid-template-columns: 56px minmax(0, 1fr) auto; }
+.item.sel .head::after, .lib-item.sel::after, .hero.sel::after { content: '✓'; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 16px; font-weight: 800; }
 .tag-pending { color: var(--accent-text); font-weight: 600; }
 .pending button { flex: none; min-height: 40px; padding: 0 var(--s4); white-space: nowrap; }
 .pending { color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: var(--s2); font-size: var(--fs-2); }
@@ -596,7 +594,6 @@ html.dev body::after {
 .ph-add { color: var(--accent-text); flex: none; }
 .r-ph[hidden] { display: none; }
 /* kartlar: başka yerlerde görülme */
-.seen-n .i { vertical-align: -2px; margin-right: 3px; }
 .sights { display: flex; flex-direction: column; gap: var(--s3); }
 .sight p { margin: 0 0 2px; }
 .sight mark { background: none; color: var(--accent-text); font-weight: 700; }
@@ -710,8 +707,10 @@ body:has(#view-read:not([hidden]) #readTop:not([hidden]) .hero) .top { color: #f
 .seg-tabs button[aria-selected="true"] { color: var(--text); font-weight: 700; }
 #paneDisc .sec-head { margin-top: 0; }
 
-/* ---------- Kartlar ---------- */
-.lvt { border-radius: 18px; background: radial-gradient(120% 120% at 25% 0, color-mix(in srgb, var(--lv) 72%, #fff), var(--lv) 55%); }
+/* ---------- Kartlar: tek beyaz zeminde liste ---------- */
+#cardList { border-radius: 28px; background: var(--surface); overflow: hidden; } #cardList:has(.empty) { background: none; }
+#cardList .item { position: relative; } #cardList .item + .item::before { content: ''; position: absolute; z-index: 1; top: 0; left: 88px; right: 0; height: 1px; background: var(--line); }
+.lvt { background: radial-gradient(120% 120% at 25% 0, color-mix(in srgb, var(--lv) 72%, #fff), var(--lv) 55%); }
 .lvt.none { background: var(--surface-2); }
 /* açık kart: renk ve kelime sabit durur, gövde üstüne kayar; düğmeler camda */
 .cv-bar { position: sticky; top: 0; z-index: 3; height: 0; padding: 0 16px; pointer-events: none; }

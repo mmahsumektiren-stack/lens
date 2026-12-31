@@ -878,17 +878,14 @@ function renderList() {
     : '';
   $('#cardList').innerHTML = list.length ? list.map(({ c, ox }) => {
     const level = ox && (lv || ox.rows[0].level); // süzgeç açıkken kutu o seviyeyi gösterir (close: A1 v. · B2 n.)
-    const seen = allSightings(c).length;
-    const meta = [oxCardText(ox, true), seen ? `<span class="seen-n" title="Başka yerlerde gördün">${icon('eye', 14)}${seen}</span>` : '',
-      c.status !== 'ready' ? '<span class="tag-pending">AI bekliyor</span>' : c.ai.basic ? '<span class="tag-pending">temel</span>' : ''].filter(Boolean).join(' · ');
+    const meta = [oxCardText(ox, true), c.status !== 'ready' ? '<span class="tag-pending">AI bekliyor</span>' : c.ai.basic ? '<span class="tag-pending">temel</span>' : ''].filter(Boolean).join(' · ');
     return `<li class="item${sel.ids.has(c.id) ? ' sel' : ''}" data-id="${c.id}">
       <button class="head" data-toggle="${c.id}">
         <span class="lvt ${level ? 'L' + level : isPhrase(c) ? 'LP' : 'none'}">${level ? LEVELS[level] : isPhrase(c) ? icon('phrase', 22) : c.ai?.type === 'sentence' ? icon('article', 21) : '<i></i>'}</span>
         <span><span class="t">${esc(c.term)}</span><span class="m">${meta}</span></span>
-        <span class="due">${esc(fmtAdded(c.createdAt))}</span>
       </button>
     </li>`;
-  }).join('') + '<li class="list-hint">Silmek için karta basılı tut.</li>' : q
+  }).join('') : q
     ? emptyHTML({ ico: 'cards', title: 'Eşleşen kart yok', text: `“${esc(q)}” hiçbir kartta geçmiyor.` })
     : cards.length ? emptyHTML({ ico: 'cards', title: levelFilter === 'ph' ? 'Henüz kalıp yok' : `${LEVELS[lv]} kartın yok`, text: 'Başka bir seviyeye bak.' })
     : emptyHTML({ ico: 'cards', title: 'Henüz kart yok', text: 'Kaydettiğin kelime ve kalıplar burada listelenir.', action: actionHTML({ label: 'Metin ekle', ico: 'plus', id: 'emptyAdd' }) });
