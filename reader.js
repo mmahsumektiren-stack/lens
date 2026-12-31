@@ -433,7 +433,6 @@ function libCover(a) {
   return `<div class="lib-gen" style="--h:${h}" aria-hidden="true">${esc(ch)}</div>` // kitap kapağı büyütülünce bulanık zemin olur
     + (src ? `<img class="lib-bg${a.kind === 'book' ? ' lib-amb' : ''}" src="${esc(src)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : '');
 }
-let LIB_TILE = false;
 async function renderLibrary() {
   await loadArticles();
   // eski sürümlerde yazı sanılıp kaydedilmiş engel sayfalarını temizle
@@ -453,7 +452,7 @@ async function renderLibrary() {
   const cls = (a) => (sel.ids.has(a.id) ? ' sel' : '') + (done(a) ? ' done' : '');
   const itemHTML = (a) => `
     <li class="lib-item${cls(a)}" data-open="${a.id}">
-      ${LIB_TILE ? `<div class="lib-pic">${libCover({ ...a, image: '', tweet: tw(a) && { ...tw(a), photos: [] } })}</div>` : ''}<div class="lib-txt">
+      <div class="lib-pic">${libCover({ ...a, image: '', tweet: tw(a) && { ...tw(a), photos: [] } })}</div><div class="lib-txt">
         <div class="lib-title" role="button" tabindex="0">${title(a)}</div>
         <div class="sub"><span>${from(a)}</span>${hits(a)}</div>
       </div>
