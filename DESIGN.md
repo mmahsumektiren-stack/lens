@@ -20,10 +20,10 @@ Varsayılan **koyu**. Ayarlar → Görünüm: Koyu / Açık / Telefona göre (`u
 | `--surface` / `--surface-2` | `#1B1E22` / `#2A2E34` | `#FFFFFF` / `#E9E6E0` | panel, giriş / düğme, çip |
 | `--bar` / `--bar-on` | `#24282D` / `#3A3F46` | `#FFFFFF` / `#E9E6E0` | alt menü, kelime paneli / seçili sekme |
 | `--text` / `--muted` | `#F4F2EF` / `#A3A8AE` | `#17191C` / `#5F636A` | metin / ikincil |
-| `--btn` | `#F4F2EF` | `#17191C` | sıradan ana düğme, seçili çip |
+| `--btn` | `#F4F2EF` | `#17191C` | ikincil ana düğme, "Hepsi" çipi |
 | `--accent` | `#FFB27A` | aynı | asıl eylem, tekrar kartı, sayaç, seçili kelime; üstünde hep koyu yazı |
 | `--accent-text` | `#FFB27A` | `#9A4208` | turuncu yazı (anlam, işaretli kelime) |
-| `--lv1…5` | A1 `#8FD6CF` · A2 `#A9D8A5` · B1 `#CDB8F2` · B2 `#9CC7F0` · C1 `#FFB27A` | aynı | seviye kutusu, açık kartın üstü; listede olmayan `--lv0` |
+| `--lv1…5` | A1 `#8FD6CF` · A2 `#A9D8A5` · B1 `#CDB8F2` · B2 `#9CC7F0` · C1 `#FFB27A` | aynı | seviye kutusu, açık kartın üstü; kalıp `--lvp` sarı; listede olmayan `--lv0` |
 
 Okuyucunun kendi teması (açık/sepya/koyu) `--r-*` değişkenlerini kullanır; okuyucu içindeki kutu ve düğmeler de bunlardan beslenir.
 
@@ -39,11 +39,23 @@ Okuyucunun kendi teması (açık/sepya/koyu) `--r-*` değişkenlerini kullanır;
 - Liste öğeleri kutusuz ve çizgisiz; boşlukla ayrılır.
 - Fotoğraf üstünde yazı ancak zemine doğru koyulaşan geçişle.
 
+- Pasif düğme soluk değil, `--surface-2` + `--muted`. İşi biten ana düğme (Kartlarında, Türkçesini gizle) geri çekilir.
+- Uzun kelime satıra sığacak kadar küçülür (`--n`), ortadan bölünmez.
+
+## Hareket
+
+Her hareket bir şeyin nereden gelip nereye gittiğini anlatır; 160–420 ms, tek eğri (`--ease`). Süs hareketi yok.
+
+- Kart, listedeki renkli kutusundan büyüyerek açılır, oraya küçülerek kapanır (`cardFrom`, `--cx/--cy`).
+- Menüde seçili zemin sekmeler arasında kayar. Paneller, bildirim ve seçim barı alttan gelir (`[hidden]` geçişi, CSS).
+- Tekrar'da yeni kart yandan gelir; "Göster"de fotoğraf küçülür, cevap belirir. Yazı açılırken kapak ve başlık yerine oturur.
+- Telefonda animasyonlar azaltılmışsa hepsi kapanır (bekleme çarkı hariç).
+
 ## Bileşenler
 
-- **Alt menü:** yüzen tek bar (Oku, Tekrar, Ekle, Kartlar, Ayarlar), seçili sekme dolgulu, sayaç turuncu. Seçim modunda yerini "Vazgeç / Sil" barı alır.
+- **Alt menü:** yüzen tek bar (Oku, Tekrar, Ekle, Kartlar, Ayarlar), seçili sekme dolgulu, sayaç turuncu. Seçim modunda yerini "Vazgeç / Sil" barı alır. Silince 6 saniye "Geri al" çıkar; onay sorulmaz.
 - **Oku:** kaldığın yer (fotoğraflı büyük kart) → bekleyen tekrar (turuncu) → Kütüphanem / Keşfet → liste. Yazılar da basılı tutunca silinir.
-- **Okuyucu:** kapak fotoğrafı en üstte, çubuk üstünde saydam. Kelime paneli yüzer.
-- **Kartlar:** seviye çipleri + renkli kutulu liste. **Açık kart:** tam ekran, üstü seviyenin rengi, altta "Türkçesini göster", dinle, sözlük.
+- **Okuyucu:** kapak fotoğrafı en üstte, çubuk üstünde saydam. Kelime paneli, "Aa" ve İçindekiler alttan yüzer; metin üstte görünür kalır. Geri tuşu önce açık paneli kapatır (`onBack`).
+- **Kartlar:** seviye çipleri + renkli kutulu liste. **Açık kart:** tam ekran, üstü seviyenin rengi, altta "Türkçesini göster", dinle, sözlük. Kartın içindeki vurgu ve ana düğme de seviyenin renginde; telefonun üst çubuğu da.
 - **Tekrar:** tam ekran, menüsüz; üstte ilerleme ve geri al, altta düğmeler. Fotoğraf yazının ya da tweet'in; yoksa metin ortada.
 - **İkon:** icons.js tek çizgi seti; emoji yalnız içerikte.

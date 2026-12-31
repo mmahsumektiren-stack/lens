@@ -390,7 +390,7 @@ function phrasesHTML(a) {
   if (!settings.apiKey) return '';
   if (a.kind === 'book') return bookPhrasesHTML(a);
   if (!a.phrases) return phrasesTried.has(a.id)
-    ? (a.phErr ? `<div class="sub">Kalıplar bulunamadı: ${esc(a.phErr)}</div>` : `<div class="sub">${icon('phrase', 14)} Yazıdaki kalıplar aranıyor…</div>`) : '';
+    ? (a.phErr ? `<div class="sub">Kalıplar bulunamadı: ${esc(a.phErr.replace(/^Anlam alınamadı: /, ''))}</div>` : `<div class="sub">${icon('phrase', 14)} Yazıdaki kalıplar aranıyor…</div>`) : '';
   if (!a.phrases.length) return `<div class="sub">Bu yazıda öne çıkan bir kalıp bulunamadı.</div>`;
   return `<h3>Bu yazıdaki kalıplar (${a.phrases.length})</h3>
     <ul class="ph-list">${a.phrases.map(phraseItemHTML).join('')}</ul>`;

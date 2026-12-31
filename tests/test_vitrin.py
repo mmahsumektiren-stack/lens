@@ -55,6 +55,17 @@ with sync_playwright() as p:
     # yazıyı basılı tutup sil
     pg.click('.tabs [data-view=read]'); pg.wait_for_timeout(300); hold(pg,'#libList [data-open=A2]'); assert '1 yazı' in pg.inner_text('#selBar')
     pg.click('[data-sel=del]'); pg.wait_for_timeout(300); assert pg.locator('[data-open=A2]').count()==0 and pg.locator('.hero').count()==1
+    # yazı ve kart silmeyi geri al
+    pg.click('#toast button'); pg.wait_for_timeout(300); assert pg.locator('[data-open=A2]').count()==1 and pg.evaluate("DB.all('articles').then(a=>a.length)")==2
+    pg.click('.tabs [data-view=list]'); n=pg.locator('.item').count(); pg.click('.item[data-id=c] .head'); pg.wait_for_timeout(450)
+    assert pg.evaluate("document.querySelector('meta[name=theme-color]').content")!='#0f1113', 'üst çubuk kartın rengini almalı'
+    pg.click('#cardView [data-act=del]'); pg.wait_for_timeout(400); assert pg.is_hidden('#cardView') and pg.locator('.item').count()==n-1
+    pg.click('#toast button'); pg.wait_for_timeout(300); assert pg.locator('.item').count()==n
+    # okuyucu: Aa paneli metne dokununca kapanır (kelime açılmaz); geri tuşu önce kelime panelini kapatır
+    pg.click('.tabs [data-view=read]'); pg.click('.hero'); pg.wait_for_timeout(800); w='.rb .w >> nth=1'
+    pg.click('#rAa'); pg.wait_for_timeout(350); assert pg.is_visible('#rPrefs'); pg.click(w); pg.wait_for_timeout(300); assert pg.is_hidden('#rPrefs') and pg.is_hidden('#sheet')
+    pg.click(w); pg.wait_for_timeout(350); assert pg.is_visible('#sheet'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300); assert pg.is_hidden('#sheet') and pg.evaluate('currentView')=='reader'
+    pg.click('#rBack'); pg.wait_for_timeout(300)
     # görünüm: varsayılan koyu, açık seçilince kalıcı
     ui=lambda: pg.evaluate("document.documentElement.dataset.ui"); assert ui()=='dark'
     pg.click('.tabs [data-view=settings]'); pg.click('[data-ui-theme=light]'); assert ui()=='light'; pg.reload(); assert ui()=='light'

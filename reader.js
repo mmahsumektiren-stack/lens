@@ -435,11 +435,12 @@ async function renderLibrary() {
   const img = (a) => (a.image ? `<img${a.kind === 'book' ? ' class="lib-cover"' : ''} src="${esc(a.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : '');
   const bar = (a) => `<div class="lib-bar"><span style="width:${Math.round((a.progress || 0) * 100)}%"></span></div>`;
   const reading = (a) => a.progress > 0.02 && a.progress < 0.97;
+  const amb = (a) => (a.kind === 'book' && a.image ? `<img class="lib-amb" src="${esc(a.image)}" alt="" onerror="this.remove()">` : ''); // kitap: zemin kapağın kendi rengi
   const itemHTML = (a) => `
     <li class="lib-item${sel.ids.has(a.id) ? ' sel' : ''}" data-open="${a.id}">
       ${img(a)}
       <div class="lib-txt">
-        <div class="lib-title">${esc(a.title)}</div>
+        <div class="lib-title" role="button" tabindex="0">${esc(a.title)}</div>
         <div class="sub">${sub(a)}</div>
         ${a.diff || cardHitCount(a) || a.looked?.length ? `<div class="lib-diff">${a.diff ? diffBadge(a) : ''}${cardHitCount(a) ? `<span class="hits">${icon('cards', 13)}${cardHitCount(a)} kartın geçiyor</span>` : ''}${a.looked?.length ? `<span class="sub">${a.looked.length} kelimeye baktın</span>` : ''}</div>` : ''}
         ${reading(a) ? bar(a) : ''}
@@ -449,8 +450,8 @@ async function renderLibrary() {
   const hero = list.find(reading);
   const left = hero && (hero.kind === 'book' ? `%${Math.round(hero.progress * 100)}` : `${Math.max(1, Math.round(hero.minutes * (1 - hero.progress)))} dk kaldı`);
   const due = dueCards().length;
-  $('#readTop').innerHTML = (hero ? `<div class="lib-item hero${sel.ids.has(hero.id) ? ' sel' : ''}" data-open="${hero.id}">${img(hero)}
-      <div class="lib-txt"><div class="lib-title">${esc(hero.title)}</div><div class="sub">${hero.kind === 'book' ? bookBy(hero) : esc(hero.site)}</div>
+  $('#readTop').innerHTML = (hero ? `<div class="lib-item hero${sel.ids.has(hero.id) ? ' sel' : ''}" data-open="${hero.id}">${amb(hero)}${img(hero)}
+      <div class="lib-txt"><div class="lib-title" role="button" tabindex="0">${esc(hero.title)}</div><div class="sub">${hero.kind === 'book' ? bookBy(hero) : esc(hero.site)}</div>
       <div class="lib-prog">${bar(hero)}<span>${left}</span></div></div></div>` : '')
     + (due ? `<button class="due-card" id="dueCard"><span><b>${due} kelime tekrar bekliyor</b><small>Yaklaşık ${Math.max(1, Math.round(due / 4))} dakika</small></span>${icon('play', 48)}</button>` : '');
   $('#libList').innerHTML = !list.length ? emptyHTML({ ico: 'article', title: 'Kütüphanen boş', text: 'Chrome’da bir sayfayı ⋮ → Paylaş → <b>Lens</b> ile gönder, yukarıdaki düğmelerle link yapıştır ya da EPUB kitap aç, istersen Keşfet’ten bir yazı seç.',
@@ -475,9 +476,10 @@ function applyReadPrefs() {
   v.style.setProperty('--bk-lh', store.get('bookLH', 1.6));
   v.dataset.bfont = store.get('bookFont', 'serif');
   v.dataset.balign = store.get('bookAlign', 'justify');
+  syncBarColor();
 }
 
-async function openArticle(id) {
+async function openArticle(id, enter = false) { // enter: kütüphaneden açılışta kapak ve başlık yerine oturur
   await loadOxford();
   if (!articles.length) await loadArticles();
   const a = articles.find((x) => x.id === id) || tempArticles.get(id);
@@ -489,6 +491,8 @@ async function openArticle(id) {
   show('reader');
   if (history.state?.reader !== a.id) history.pushState({ reader: a.id }, '');
   applyReadPrefs();
+  $('#view-reader').classList.toggle('enter', enter && !(a.scrollY > 200));
+  setTimeout(() => $('#view-reader').classList.remove('enter'), 700);
   $('#view-reader').classList.toggle('book', a.kind === 'book');
   $('#view-reader').classList.remove('over');
   $('#rToc').hidden = a.kind !== 'book';
@@ -622,7 +626,10 @@ async function openSheet() {
   const exact = cards.find((c) => c.term.toLowerCase() === term.toLowerCase());
   const inCards = cardForWord(term); // conducted → "conduct" kartı da sayılır
   const sh = $('#sheet');
+  closePanels();
   sh.hidden = false;
+  sh.scrollTop = 0;
+  onBack('sheet', closeSheet);
   document.body.classList.add('sheet-open');
   sh.innerHTML = `
     <div class="sh-grip"></div>
@@ -637,7 +644,7 @@ async function openSheet() {
     <div class="sub sh-ipa"></div>
     <div id="shBody" class="sh-body"><div class="sub">${settings.apiKey ? 'Anlam getiriliyor…' : 'Anlam için Ayarlar’dan Gemini anahtarı ekle.'}</div></div>
     <div class="sh-actions">
-      <button class="primary act" id="shAdd">${inCards ? icon('check', 18) + '<span>Kartlarında</span>' : icon('plus', 18) + '<span>Kartlara ekle</span>'}</button>
+      <button class="primary act${inCards ? ' have' : ''}" id="shAdd">${inCards ? icon('check', 18) + '<span>Kartlarında</span>' : icon('plus', 18) + '<span>Kartlara ekle</span>'}</button>
       <button class="ghost act${rd.extend ? ' on' : ''}" id="shExt">${icon('phrase', 18)}<span>Kalıp seç</span></button>
       <button class="ghost act" id="shDictBtn">${icon('dict', 18)}<span>Sözlük</span></button>
       <button class="ghost act" id="shTr">${icon('translate', 18)}<span>Paragrafı çevir</span></button>
@@ -679,10 +686,23 @@ async function openSheet() {
       <a class="sub" href="${gt}" target="_blank" rel="noopener">Google Çeviri'de aç ${icon('external', 14)}</a>`;
   }
 }
+// "Aa" ve İçindekiler: kelime paneli gibi alttan açılır, metin üstte görünür kalır
+function openPanel(el) {
+  closeSheet();
+  closePanels();
+  el.hidden = false;
+  onBack('panel', closePanels);
+}
+function closePanels() {
+  for (const id of ['#rPrefs', '#bkToc']) $(id).hidden = true;
+  offBack('panel');
+}
+const panelHead = (t, extra = '') => `<div class="r-panel-h"><b>${t}</b>${extra}<button class="icon-btn" data-panel-close aria-label="Kapat">${icon('close', 20)}</button></div>`;
 function closeSheet() {
   const sh = $('#sheet');
   if (!sh || sh.hidden) return;
   sh.hidden = true;
+  offBack('sheet');
   document.body.classList.remove('sheet-open');
   rd.sel = null;
   rd.extend = false;
@@ -716,7 +736,7 @@ async function addSelectionToCards() {
   markSelection();
   window.scrollTo(0, y);
   const btn = $('#shAdd');
-  if (btn) btn.innerHTML = icon('check', 18) + '<span>Kartlarında</span>';
+  if (btn) { btn.innerHTML = icon('check', 18) + '<span>Kartlarında</span>'; btn.classList.add('have'); motion(btn.firstElementChild, { scale: .3, opacity: 0 }, { duration: 320 }); }
 }
 
 async function translateBlock(b) {
@@ -793,17 +813,23 @@ function renderPrefs() {
   const p = $('#rPrefs');
   const sizes = [15, 16, 17, 18, 20, 22];
   const looks = [['sans', 'Orijinale yakın'], ['serif', 'Kitap']];
-  p.innerHTML = rd.art?.kind === 'book' ? bookPrefsHTML(sizes) : `
+  p.innerHTML = panelHead('Yazı ayarları') + (rd.art?.kind === 'book' ? bookPrefsHTML(sizes) : `
     <div class="pref"><span>Görünüm</span><div class="seg">${looks.map(([k, l]) => `<button data-font="${k}" class="${readPrefs.font === k ? 'on' : ''}"${k === 'serif' ? ' style="font-family:Georgia,serif"' : ''}>${l}</button>`).join('')}</div></div>
     <div class="pref"><span>Boyut</span><div class="seg">${sizes.map((s) => `<button data-size="${s}" class="${readPrefs.size === s ? 'on' : ''}" style="font-size:${Math.round(s * 0.75)}px">A</button>`).join('')}</div></div>
     <div class="pref"><span>Tema</span><div class="seg">
       ${[['auto', 'Oto'], ['light', 'Açık'], ['sepia', 'Sepya'], ['dark', 'Koyu']].map(([k, l]) => `<button data-theme="${k}" class="${readPrefs.theme === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     <div class="pref"><span>Oxford vurgusu</span><div class="seg">
       ${[[0, 'Kapalı'], [1, 'Hepsi'], [2, 'A2+'], [3, 'B1+'], [4, 'B2+'], [5, 'C1']].map(([k, l]) => `<button data-ox="${k}" class="${readPrefs.ox === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-    <div class="legend"><span class="w ox l3">altı çizili</span> Oxford listesinde, seçtiğin seviye ve üstü · <span class="w kn">turuncu</span> kartlarında var</div>`;
+    <div class="legend"><span class="w ox l3">altı çizili</span> Oxford listesinde, seçtiğin seviye ve üstü · <span class="w kn">turuncu</span> kartlarında var</div>`);
 }
 
 function bindReader() {
+  // panel açıkken metne dokunmak yalnız paneli kapatır
+  $('#readerBody').addEventListener('click', (e) => {
+    if ($('#rPrefs').hidden && $('#bkToc').hidden) return;
+    e.stopImmediatePropagation();
+    closePanels();
+  }, true);
   $('#readerBody').addEventListener('click', (e) => {
     if (e.target.closest('#sumAdd')) return addLookedToCards();
     const pa = e.target.closest('[data-ph-add]');
@@ -855,12 +881,14 @@ function bindReader() {
   $('#rListen').addEventListener('click', () => (rd.reading ? stopReadAloud() : readBlocksFrom(firstVisibleBlock())));
   $('#rAa').addEventListener('click', () => {
     const p = $('#rPrefs');
-    p.hidden = !p.hidden;
-    if (!p.hidden) renderPrefs();
+    if (!p.hidden) return closePanels();
+    renderPrefs();
+    openPanel(p);
   });
   $('#rPrefs').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.dataset.panelClose !== undefined) return closePanels();
     if (b.dataset.size) store.set('readSize', +b.dataset.size);
     if (b.dataset.font) store.set('readFont', b.dataset.font);
     if (b.dataset.theme) store.set('readTheme', b.dataset.theme);
@@ -898,11 +926,15 @@ function bindReader() {
   const onLib = (e) => {
     if (e.target.closest('#dueCard')) return show('review');
     const it = e.target.closest('[data-open]');
-    if (it) openArticle(it.dataset.open);
+    if (it) openArticle(it.dataset.open, true);
   };
   $('#libList').addEventListener('click', onLib);
   $('#readTop').addEventListener('click', onLib);
-  const delArticles = async (ids) => { for (const id of ids) await DB.del(id, 'articles'); };
+  const delArticles = async (ids) => {
+    const gone = articles.filter((a) => ids.includes(a.id));
+    for (const id of ids) await DB.del(id, 'articles');
+    return async () => { for (const a of gone) await DB.put(a, 'articles'); if (currentView === 'read') renderLibrary(); else await loadArticles(); };
+  };
   for (const box of ['#libList', '#readTop']) bindHold($(box), '[data-open]', (el) => el.dataset.open, { noun: 'yazı', del: delArticles, render: renderLibrary });
   // "Link ekle": link kutusu yalnız istenince açılır
   $('#libAddBtn').addEventListener('click', () => {

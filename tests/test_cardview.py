@@ -34,9 +34,11 @@ with sync_playwright() as p:
     
     sh=lambda sel,name:(pg.evaluate("s=>{const e=document.querySelector(s);e.scrollIntoView({block:'center'})}",sel),pg.wait_for_timeout(250),pg.screenshot(path=OUT+'/'+name))
     pg.screenshot(path=OUT+'/cv_1.png'); sh(it+'.sights','cv_2.png')
-    pg.click(it+'[data-act=more]'); pg.wait_for_timeout(200)
+    foot=lambda:pg.evaluate("document.querySelector('#cardView .cv-foot').getBoundingClientRect().bottom"); f0=foot(); pg.evaluate("document.querySelector('#cardView').scrollTop=200"); assert foot()==f0==852, 'alt düğmeler kaydırınca yerinde kalmalı'
+    mid=lambda sel:pg.locator(it+sel).first.evaluate("e=>e.scrollIntoView({block:'center'})") # alttaki sabit düğmelerin arkasında kalmasın
+    mid('[data-act=more]'); pg.click(it+'[data-act=more]'); pg.wait_for_timeout(200)
     allt=pg.inner_text(it+'.sights'); print('tümü:', pg.locator(it+'.sights .sight').count()); assert 'urging firms' in allt, allt
-    pg.click(it+'.ex-en >> nth=1'); pg.wait_for_timeout(200)
+    mid('.ex-en'); pg.click(it+'.ex-en >> nth=1'); pg.wait_for_timeout(200)
     print('örnek Türkçesi:', pg.inner_text(it+'.ex-tr'))
     pg.click(it+'.reveal-btn'); pg.wait_for_timeout(300)
     print('anlam:', pg.inner_text(it+'.reveal .meaning'))
