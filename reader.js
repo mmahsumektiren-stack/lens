@@ -433,6 +433,7 @@ function libCover(a) {
   return `<div class="lib-gen" style="--h:${h}" aria-hidden="true">${esc(ch)}</div>` // kitap kapağı büyütülünce bulanık zemin olur
     + (src ? `<img class="lib-bg${a.kind === 'book' ? ' lib-amb' : ''}" src="${esc(src)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : '');
 }
+let LIB_TILE = false;
 async function renderLibrary() {
   await loadArticles();
   // eski sürümlerde yazı sanılıp kaydedilmiş engel sayfalarını temizle
@@ -452,7 +453,7 @@ async function renderLibrary() {
   const cls = (a) => (sel.ids.has(a.id) ? ' sel' : '') + (done(a) ? ' done' : '');
   const itemHTML = (a) => `
     <li class="lib-item${cls(a)}" data-open="${a.id}">
-      <div class="lib-txt">
+      ${LIB_TILE ? `<div class="lib-pic">${libCover({ ...a, image: '', tweet: tw(a) && { ...tw(a), photos: [] } })}</div>` : ''}<div class="lib-txt">
         <div class="lib-title" role="button" tabindex="0">${title(a)}</div>
         <div class="sub"><span>${from(a)}</span>${hits(a)}</div>
       </div>
@@ -464,7 +465,7 @@ async function renderLibrary() {
   const due = dueCards().length;
   $('#readTop').innerHTML = (hero ? `<div class="hero${cls(hero)}" data-open="${hero.id}">${libCover(hero)}
       <div class="lib-txt"><div class="lib-title" role="button" tabindex="0">${title(hero)}</div>
-      <div class="sub"><span>${from(hero)}</span><span>${left}</span></div>${reading(hero) ? bar(hero) : ''}</div>
+      <div class="sub"><span>${from(hero)}</span>${reading(hero) ? '' : `<span>${left}</span>`}</div>${reading(hero) ? `<div class="lib-prog">${bar(hero)}<span>${left}</span></div>` : ''}</div>
       ${hero.kind === 'book' && hero.image ? `<img class="lib-cover" src="${esc(hero.image)}" alt="">` : ''}</div>` : '')
     + (due ? `<button class="due-row" id="dueCard"><span>Tekrar bekleyen</span><b aria-label="${due} kelime">${due}</b></button>` : '');
   // tek liste: önce okunacaklar, sonra bitenler

@@ -677,21 +677,23 @@ body.selecting .tabs { display: none; }
 .toast { position: fixed; z-index: 40; left: 50%; transform: translateX(-50%); bottom: calc(98px + var(--safe-b)); padding: 12px 20px; font-size: 15px; font-weight: 600; max-width: 90vw; text-align: center; }
 
 /* ---------- Oku: kapaklı kutu + tek beyaz liste (Kütüphanem ve Keşfet aynı satır) ---------- */
-#readTop, .lib, .disc { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-radius: 24px; background: var(--surface); overflow: hidden; }
-#readTop:empty { display: none; } .lib:has(.empty), .disc:has(.empty) { background: none; }
-.hero { position: relative; isolation: isolate; display: flex; align-items: flex-end; gap: 14px; min-height: 208px; padding: 16px; color: #fff; cursor: pointer; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.lib, .disc { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-radius: 24px; background: var(--surface); overflow: hidden; }
+#readTop { display: flex; flex-direction: column; gap: 12px; } #readTop:empty { display: none; } .lib:has(.empty), .disc:has(.empty) { background: none; }
+.hero { position: relative; isolation: isolate; display: flex; align-items: flex-end; gap: 14px; margin: -76px -16px -26px; padding: 24px 20px 58px; min-height: min(46dvh, 400px); mask: linear-gradient(#000 calc(100% - 52px), transparent); color: #fff; cursor: pointer; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .hero > .lib-bg, .hero > .lib-gen { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
-.hero::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(rgba(0,0,0,.04) 25%, rgba(0,0,0,.72)); }
+.hero::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,.42), rgba(0,0,0,0) 26%, rgba(0,0,0,0) 40%, rgba(0,0,0,.6) 72%, rgba(0,0,0,.78)); }
+body:has(#view-read:not([hidden]) #readTop:not([hidden]) .hero) .top { color: #fff; }
 .hero > .lib-amb { filter: blur(24px) saturate(1.3) brightness(.8); scale: 1.4; }
 .hero .lib-cover { width: 76px; height: 112px; object-fit: cover; border-radius: 7px; box-shadow: 0 8px 20px rgba(0,0,0,.4); }
-.lib-gen { display: grid; place-items: start end; padding: 6px 20px; color: rgba(255,255,255,.2); font: 800 150px/1 var(--head); background: oklch(.47 .085 var(--h)); }
+.lib-gen { display: grid; place-items: start center; padding-top: 40px; color: rgba(255,255,255,.16); font: 800 340px/1 var(--head); background: radial-gradient(120% 120% at 20% 0, oklch(.72 .15 var(--h)), transparent 62%), linear-gradient(150deg, oklch(.6 .16 var(--h)), oklch(.42 .13 calc(var(--h) + 25))); }
+.lib-pic { flex: none; width: 56px; height: 56px; } .lib-pic > .lib-gen { height: 100%; padding: 0; place-items: center; border-radius: 17px; font-size: 25px; color: #fff; }
 .lib-gen:has(+ .lib-bg) { color: transparent; }
 .lib-txt, .disc-txt { flex: 1; min-width: 0; display: grid; gap: 4px; }
 .lib-title, .disc-title { font: 600 17px/1.28 var(--head); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.hero .lib-title { font-size: 23px; font-weight: 750; line-height: 1.14; letter-spacing: -.018em; -webkit-line-clamp: 3; text-wrap: balance; }
+.hero .lib-title { font-size: 34px; font-weight: 800; line-height: 1.06; letter-spacing: -.028em; -webkit-line-clamp: 4; text-wrap: balance; }
 .hero .sub { color: inherit; opacity: .9; justify-content: space-between; }
-.lib-bar { height: 5px; margin-top: 6px; border-radius: 3px; background: rgba(255,255,255,.32); overflow: hidden; } .lib-bar span { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
-.due-row { display: flex; align-items: center; justify-content: space-between; min-height: 54px; padding: 0 16px; background: none; color: var(--text); font-size: 16px; font-weight: 600; text-align: left; }
+.lib-bar { height: 5px; margin-top: 6px; border-radius: 3px; background: rgba(255,255,255,.32); overflow: hidden; } .lib-bar span { display: block; height: 100%; border-radius: 3px; background: #fff; } .lib-prog { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 600; } .lib-prog .lib-bar { flex: 1; margin: 0; }
+.due-row { position: relative; z-index: 1; border-radius: 24px; display: flex; align-items: center; justify-content: space-between; min-height: 58px; padding: 0 16px; background: var(--surface); color: var(--text); font-size: 16px; font-weight: 600; text-align: left; }
 .due-row b { min-width: 32px; padding: 3px 10px; border-radius: 14px; background: var(--accent); color: var(--accent-ink); font-size: 15px; font-weight: 700; text-align: center; }
 .lib-item, .disc-item { position: relative; display: flex; gap: 14px; align-items: center; padding: 13px 16px; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: background .2s; }
 :is(.lib-item, .disc-item) + li::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; height: 1px; background: var(--line); }
@@ -699,7 +701,7 @@ body.selecting .tabs { display: none; }
 .lib-side { flex: none; display: grid; gap: 6px; justify-items: end; font-size: 13px; color: var(--muted); } .lib-side span:last-child { display: inline-flex; align-items: center; gap: 3px; }
 .lib-item.done .lib-title, .disc-item.done .disc-title { color: var(--muted); font-weight: 500; }
 .hits { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--accent-text); }
-.lib-item.sel .lib-side { visibility: hidden; } .lib-item.sel::after, .hero.sel::after { position: absolute; right: 16px; top: calc(50% - 14px); } .hero.sel::after { top: 14px; }
+.lib-item.sel .lib-side { visibility: hidden; } .lib-item.sel::after, .hero.sel::after { position: absolute; right: 16px; top: calc(50% - 14px); } .hero.sel::after { top: 84px; }
 .top h1 { font-weight: 800; font-size: 34px; letter-spacing: -.028em; }
 /* Kütüphanem / Keşfet: kayan seçici */
 .seg-tabs { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; margin-top: 4px; border-radius: var(--r-pill); background: var(--surface-2); isolation: isolate; }
