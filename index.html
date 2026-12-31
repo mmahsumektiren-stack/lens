@@ -3,20 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#11151e" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1113">
+  <script>
+    // görünüm (koyu / açık / telefona göre) sayfa çizilmeden seçilir ki açılışta renk değişmesin
+    (function () {
+      var t = 'dark';
+      try { t = JSON.parse(localStorage.getItem((/\/dev\/(?:index\.html)?$/.test(location.pathname) ? 'lensdev.' : 'lens.') + 'uiTheme')) || t; } catch (e) {}
+      if (t === 'auto') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      document.documentElement.dataset.ui = t;
+    })();
+  </script>
   <title>Lens Capture</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=58">
+  <link rel="stylesheet" href="styles.css?v=59">
 </head>
 <body>
   <header class="top">
     <h1 id="title">Oku</h1>
     <span id="netBadge" class="badge" hidden>Çevrimdışı</span>
-    <label id="bookAddBtn" class="top-act"><span data-icon="book" data-size="17"></span>Kitap ekle<input id="bookFile" type="file" accept=".epub,application/epub+zip" hidden></label>
-    <button id="libAddBtn" class="top-act"><span data-icon="link" data-size="17"></span>Link ekle</button>
+    <label id="bookAddBtn" class="top-act"><span data-icon="book" data-size="23"></span><span class="vh">Kitap ekle</span><input id="bookFile" type="file" accept=".epub,application/epub+zip" hidden></label>
+    <button id="libAddBtn" class="top-act" aria-label="Link ekle"><span data-icon="link" data-size="23"></span></button>
+    <button id="searchBtn" class="top-act" aria-label="Kartlarda ara" aria-expanded="false" hidden><span data-icon="search" data-size="23"></span></button>
   </header>
 
   <div id="clipBanner" class="clipbanner" hidden>
@@ -28,8 +37,8 @@
   <main>
     <!-- TEKRAR -->
     <section id="view-review" class="view" hidden>
-      <div id="reviewStats" class="stats"></div>
       <div id="reviewArea"></div>
+      <div id="reviewStats" class="stats"></div>
     </section>
 
     <!-- EKLE / YAKALA -->
@@ -54,6 +63,8 @@
 
     <!-- OKU (kütüphane) -->
     <section id="view-read" class="view">
+      <!-- kaldığın yer + bekleyen tekrar (yalnız Kütüphanem'de) -->
+      <div id="readTop"></div>
       <!-- Oku her açılışta Kütüphanem ile başlar; Keşfet ayrı sekmede, yeni yazı sayısıyla -->
       <div class="seg-tabs" role="tablist" aria-label="Oku">
         <button role="tab" id="paneLibBtn" data-pane="lib" aria-selected="true">Kütüphanem</button>
@@ -93,6 +104,7 @@
     <!-- KARTLAR -->
     <section id="view-list" class="view" hidden>
       <input id="search" type="search" placeholder="Kartlarda ara…">
+      <div id="levelBar" class="chipbar" role="group" aria-label="Seviye"></div>
       <div id="pendingBar" class="pending" hidden></div>
       <ul id="cardList" class="list"></ul>
     </section>
@@ -116,6 +128,15 @@
               <small>Bu modelin kotası dolarsa diğer Gemini modellerine otomatik geçilir.</small>
             </label>
           </details>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="sec-head"><h2>Görünüm</h2></div>
+        <div class="panel">
+          <div id="uiTheme" class="seg" role="group" aria-label="Görünüm">
+            <button data-ui-theme="dark">Koyu</button><button data-ui-theme="light">Açık</button><button data-ui-theme="auto">Telefona göre</button>
+          </div>
         </div>
       </div>
 
@@ -165,11 +186,13 @@
     </section>
   </main>
 
+  <div id="cardView" class="cv" role="dialog" aria-modal="true" aria-label="Kart" hidden></div>
+  <div id="selBar" class="selbar" hidden></div>
   <div id="sheet" class="sheet" hidden></div>
 
   <nav class="tabs">
-    <button data-view="review"><span class="ico" data-icon="review" data-size="22"></span>Tekrar<b id="dueBadge" hidden></b></button>
     <button data-view="read" class="active"><span class="ico" data-icon="read" data-size="22"></span>Oku</button>
+    <button data-view="review"><span class="ico" data-icon="review" data-size="22"></span>Tekrar<b id="dueBadge" hidden></b></button>
     <button data-view="add"><span class="ico" data-icon="plus" data-size="22"></span>Ekle</button>
     <button data-view="list"><span class="ico" data-icon="cards" data-size="22"></span>Kartlar</button>
     <button data-view="settings"><span class="ico" data-icon="settings" data-size="22"></span>Ayarlar</button>
@@ -177,15 +200,15 @@
 
   <div id="toast" class="toast" hidden></div>
 
-  <script src="icons.js?v=58"></script>
-  <script src="readability.js?v=58"></script>
-  <script src="page-extract.js?v=58"></script>
-  <script src="reader.js?v=58"></script>
-  <script src="sources.js?v=58"></script>
-  <script src="reader-extras.js?v=58"></script>
-  <script src="book.js?v=58"></script>
-  <script src="discover.js?v=58"></script>
-  <script src="backup.js?v=58"></script>
-  <script src="app.js?v=58"></script>
+  <script src="icons.js?v=59"></script>
+  <script src="readability.js?v=59"></script>
+  <script src="page-extract.js?v=59"></script>
+  <script src="reader.js?v=59"></script>
+  <script src="sources.js?v=59"></script>
+  <script src="reader-extras.js?v=59"></script>
+  <script src="book.js?v=59"></script>
+  <script src="discover.js?v=59"></script>
+  <script src="backup.js?v=59"></script>
+  <script src="app.js?v=59"></script>
 </body>
 </html>

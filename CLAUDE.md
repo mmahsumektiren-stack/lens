@@ -28,7 +28,7 @@ uygulaması var: **Lens Seçim** (paylaş menüsü, sayfa getirme).
 
 ## Tasarım
 
-Görünüm kuralları `DESIGN.md`'de ("Mürekkep": Newsreader + Instrument Sans, yerel `fonts/`). Yeni ekran/öğe ona uyar.
+Görünüm kuralları `DESIGN.md`'de ("Vitrin": koyu, fotoğraf önde, Figtree; kitapta Newsreader; yerel `fonts/`). Yeni ekran/öğe ona uyar.
 `tasarim/` klasörü yalnız seçim için yapılmış örnek sayfalardır; canlıya (main) alınmaz.
 
 ## Kesin ürün kararları
@@ -38,9 +38,10 @@ Görünüm kuralları `DESIGN.md`'de ("Mürekkep": Newsreader + Instrument Sans,
   Gösterilen bilgi kaynağa **birebir sadık**: tür listedeki gibi İngilizce ("adj., n."), seviye listedeki satırdan; tahmin/AI yok.
   Eşleştirme: kelimenin kendisi başlıksa ya da başlığın kelime türüne uygun **dilbilgisel çekimi**yse (structures→structure,
   bigger→big, children→child). Türetmeler (-ly, -ness, "yapan" -er) asla köke indirilmez (stably≠stab, killer≠kill).
-- **Kartlar ekranı:** kapalı kartta Türkçe anlam yok; yalnız Oxford rozeti + seviye + tür (listede yoksa hiçbir şey).
-  Açınca önce özgün metin (tweet/cümle); anlam ve geri kalan içerik yazısız ok düğmesiyle açılır, kart kapanınca yine gizlenir.
-  Kartta tekrar zamanıyla ilgili bilgi gösterme. Satırda: eklenme tarihi + çöp kutusu (onaylı silme). "Sözlük" düğmesi var.
+- **Kartlar ekranı:** liste; üstte seviye düğmeleri (Hepsi, C1…A1, Kalıplar), solda seviyenin renkli kutusu. Kapalı kartta Türkçe anlam yok;
+  yalnız Oxford listesi + seviye + tür (listede yoksa hiçbir şey) ve eklenme tarihi. Satırda çöp kutusu **yok**: basılı tutunca seçilir, alttaki "Sil" siler.
+  Dokununca kart tam ekran açılır (üstü seviyenin renginde): önce özgün metin (tweet/cümle); anlam "Türkçesini göster" ile açılır, kart kapanınca yine gizlenir.
+  Kartta tekrar zamanıyla ilgili bilgi gösterme. "Sözlük" düğmesi var.
 - **Kalıplar (Gemini):** yalnız **phrasal verb** ve **deyim**. Collocation, kibar kalıp ("thank you for your patience"),
   şeffaf öbek ("security issue") listelenmez. Talimat değişirse `PH_V`'yi artır (eski sonuçlar yenilenir).
 - Uygulama **Oku** ekranında (Kütüphanem sekmesi) açılır. Tweet'ler Kütüphanem'e kaydedilir. Sitenin "Paylaş"ı ve tweet linki okuyucuda açılır.
