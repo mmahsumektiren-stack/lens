@@ -4,7 +4,8 @@
    Desteklemeyen tarayıcıda ya da "Saydamlığı azalt" açıkken yalnız bulanık/dolu zemin kalır. Görünümün geri kalanı styles.css'te. */
 'use strict';
 
-const glassOK = !!(window.CSS?.supports?.('backdrop-filter', 'url(#a)') && /Chrom(e|ium)\/|HeadlessChrome/.test(navigator.userAgent));
+// Uygulamada (WebView) kenar kırılması kapalı: SVG süzgeci bazı ekran sürücülerini çökertiyor (Android emülatöründe görüldü), cam bulanık kalır
+const glassOK = !window.LensNative && !!(window.CSS?.supports?.('backdrop-filter', 'url(#a)') && /Chrom(e|ium)\/|HeadlessChrome/.test(navigator.userAgent));
 const glassMaps = new Map(); // "genişlik×yükseklik×köşe" → süzgeç adı
 let glassSvg = null;
 
