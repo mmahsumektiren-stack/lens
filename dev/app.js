@@ -487,7 +487,6 @@ function show(view) {
   document.body.classList.remove('reviewing');
   $('#clipBanner').hidden = true; // pano önerisi yalnızca göründüğü ekranda kalır
   $$('.view').forEach((v) => (v.hidden = v.id !== 'view-' + view));
-  document.body.classList.remove('tabmin', 'scrolled');
   $('.tabs').classList.toggle('off', view === 'add');
   $$('.tabs button').forEach((b, i) => {
     const on = b.dataset.view === view;

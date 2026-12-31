@@ -126,11 +126,9 @@ function drawDiscList() {
       it.points ? `🔥 ${it.points} puan` : ''
     ].filter(Boolean).join(' · ');
     return `<li class="disc-item${done ? ' done' : ''}" data-link="${esc(it.link)}" data-title="${esc(it.title)}">
-      ${it.image ? `<img src="${esc(it.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
       <div class="disc-txt">
-        <div class="disc-meta">${meta}${done ? ` · <b class="in-lib">${icon('check', 13)}kütüphanede</b>` : ''}</div>
         <div class="disc-title" role="button" tabindex="0">${esc(it.title)}</div>
-        ${it.summary ? `<div class="disc-sum">${esc(it.summary)}</div>` : ''}
+        <div class="disc-meta">${meta}${done ? ` · <b class="in-lib">${icon('check', 13)}kütüphanede</b>` : ''}</div>
       </div>
     </li>`;
   }).join('') : `<li>${emptyHTML({ ico: 'article', title: 'Bu sekmede yazı yok', text: 'Başka bir sekmeye bak ya da Ayarlar → Keşfet kaynakları’ndan kaynak aç.' })}</li>`;
