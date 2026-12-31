@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f1113">
+  <meta name="theme-color" content="#000000">
   <script>
     // görünüm (koyu / açık / telefona göre) sayfa çizilmeden seçilir ki açılışta renk değişmesin
     (function () {
@@ -23,9 +23,9 @@
   <header class="top">
     <h1 id="title">Oku</h1>
     <span id="netBadge" class="badge" hidden>Çevrimdışı</span>
-    <label id="bookAddBtn" class="top-act"><span data-icon="book" data-size="23"></span><span class="vh">Kitap ekle</span><input id="bookFile" type="file" accept=".epub,application/epub+zip" hidden></label>
+    <div class="top-acts glass"><label id="bookAddBtn" class="top-act"><span data-icon="book" data-size="23"></span><span class="vh">Kitap ekle</span><input id="bookFile" type="file" accept=".epub,application/epub+zip" hidden></label>
     <button id="libAddBtn" class="top-act" aria-label="Link ekle"><span data-icon="link" data-size="23"></span></button>
-    <button id="searchBtn" class="top-act" aria-label="Kartlarda ara" aria-expanded="false" hidden><span data-icon="search" data-size="23"></span></button>
+    <button id="searchBtn" class="top-act" aria-label="Kartlarda ara" aria-expanded="false" hidden><span data-icon="search" data-size="23"></span></button></div>
   </header>
 
   <div id="clipBanner" class="clipbanner" hidden>
@@ -91,15 +91,15 @@
     <!-- OKUYUCU -->
     <section id="view-reader" class="view" hidden>
       <div class="r-bar">
-        <button id="rBack" class="r-btn" aria-label="Geri"><span data-icon="back" data-size="22"></span></button>
+        <button id="rBack" class="r-btn glass" aria-label="Geri"><span data-icon="back" data-size="22"></span></button>
         <span id="readerSite" class="r-site"></span>
-        <button id="rToc" class="r-btn" aria-label="İçindekiler" hidden><span data-icon="toc" data-size="22"></span></button>
+        <div class="r-acts glass"><button id="rToc" class="r-btn" aria-label="İçindekiler" hidden><span data-icon="toc" data-size="22"></span></button>
         <button id="rAa" class="r-btn r-aa" aria-label="Yazı ayarları">Aa</button>
-        <button id="rListen" class="r-btn" aria-label="Sesli oku"><span data-icon="listen" data-size="22"></span></button>
+        <button id="rListen" class="r-btn" aria-label="Sesli oku"><span data-icon="listen" data-size="22"></span></button></div>
         <div class="r-prog"><span id="rProgress"></span></div>
       </div>
-      <div id="rPrefs" class="r-prefs" hidden></div>
-      <div id="bkToc" class="r-prefs bk-toc" hidden></div>
+      <div id="rPrefs" class="r-prefs glass" hidden></div>
+      <div id="bkToc" class="r-prefs bk-toc glass" hidden></div>
       <article id="readerBody" class="r-body"></article>
     </section>
 
@@ -139,6 +139,10 @@
           <div id="uiTheme" class="seg" role="group" aria-label="Görünüm">
             <button data-ui-theme="dark">Koyu</button><button data-ui-theme="light">Açık</button><button data-ui-theme="auto">Telefona göre</button>
           </div>
+          <label class="toggle">
+            <input id="solidGlass" type="checkbox">
+            <span>Saydamlığı azalt<small>Cam yerine dolu zemin. Yazı daha belirgin, telefon daha az yorulur.</small></span>
+          </label>
         </div>
       </div>
 
@@ -190,18 +194,20 @@
 
   <div id="cardView" class="cv" role="dialog" aria-modal="true" aria-label="Kart" hidden></div>
   <div id="selBar" class="selbar" hidden></div>
-  <div id="sheet" class="sheet" hidden></div>
+  <div id="sheet" class="sheet glass" hidden></div>
 
   <nav class="tabs" aria-label="Menü">
+    <div class="tab-bar glass">
     <i class="tab-pill"></i>
     <button data-view="read" class="active"><span class="ico" data-icon="read" data-size="22"></span>Oku</button>
     <button data-view="review"><span class="ico" data-icon="review" data-size="22"></span>Tekrar<b id="dueBadge" hidden></b></button>
-    <button data-view="add"><span class="ico" data-icon="plus" data-size="22"></span>Ekle</button>
     <button data-view="list"><span class="ico" data-icon="cards" data-size="22"></span>Kartlar</button>
     <button data-view="settings"><span class="ico" data-icon="settings" data-size="22"></span>Ayarlar</button>
+    </div>
+    <button class="tab-add glass" aria-label="Ekle" data-view="add"><span class="ico" data-icon="plus" data-size="26"></span></button>
   </nav>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast glass" role="status" aria-live="polite" hidden></div>
 
   <script src="icons.js?v=59"></script>
   <script src="readability.js?v=59"></script>
@@ -212,6 +218,7 @@
   <script src="book.js?v=59"></script>
   <script src="discover.js?v=59"></script>
   <script src="backup.js?v=59"></script>
+  <script src="glass.js?v=59"></script>
   <script src="app.js?v=59"></script>
 </body>
 </html>

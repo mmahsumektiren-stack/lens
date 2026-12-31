@@ -487,16 +487,19 @@ function show(view) {
   document.body.classList.remove('reviewing');
   $('#clipBanner').hidden = true; // pano önerisi yalnızca göründüğü ekranda kalır
   $$('.view').forEach((v) => (v.hidden = v.id !== 'view-' + view));
+  document.body.classList.remove('tabmin', 'scrolled');
+  $('.tabs').classList.toggle('off', view === 'add');
   $$('.tabs button').forEach((b, i) => {
     const on = b.dataset.view === view;
     b.classList.toggle('active', on);
     on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
-    if (on) $('.tabs').style.setProperty('--i', i); // seçili zemini oraya kaydır
+    if (on && i < 4) $('.tabs').style.setProperty('--i', i); // seçili zemini oraya kaydır
   });
   $('#title').textContent = TITLES[view];
   document.body.classList.toggle('reading', view === 'reader');
   $('#libAddBtn').hidden = $('#bookAddBtn').hidden = view !== 'read';
   $('#searchBtn').hidden = view !== 'list';
+  $('.top-acts').hidden = view !== 'read' && view !== 'list';
   if (view !== 'reader' && typeof closeSheet === 'function') { closeSheet(); stopReadAloud(); bookSavePos(); }
   if (view === 'read') { setReadPane(readReturn || 'lib'); readReturn = null; renderDiscover(); renderLibrary().then(drawDiscList); }
   if (view === 'review') { reviewState.done = 0; reviewState.last = null; renderReview(); if (reviewState.card) onBack('review', () => show('read')); if (!articles.length) loadArticles().then(() => { if (articles.length && currentView === 'review' && !reviewState.revealed) renderReview(); }); } // yazılar: kartın fotoğrafı için
@@ -660,9 +663,9 @@ function reviewMotion(kind, before) {
   const kids = [...document.querySelectorAll('#reviewArea .card > *')].filter((x) => !x.matches('.rv-foot, .rv-gap'));
   if (kind === 'show') {
     const photo = $('#reviewArea .rv-photo');
-    if (photo) motion(photo, { height: '44dvh' }, { duration: 360 });
+    if (photo) motion(photo, { height: '48dvh' }, { duration: 360 });
     kids.forEach((k, i) => (i < before
-      ? motion(k, { translate: photo ? '0 12dvh' : '0 24px' }, { duration: 360 })
+      ? motion(k, { translate: photo ? '0 14dvh' : '0 24px' }, { duration: 360 })
       : motion(k, { opacity: 0, translate: '0 28px' }, { duration: 340, delay: 60 + Math.min(i - before, 4) * 35 })));
     return;
   }
@@ -719,15 +722,15 @@ function renderReview() {
     ${reviewState.mode === 'cloze' ? `<div class="term${termClass(c.term)}" style="--n:${longestWord(c.term)}"><div>${esc(c.term)}${a.ipa ? `<span class="ipa">${esc(a.ipa)}</span>` : ''}</div>
       <button class="speak" data-speak="${esc(c.context)}" aria-label="Sesli oku">${icon('speak', 18)}</button></div>` : ''}
     ${detailHTML(c)}
-    <div class="rv-foot"><div class="grades">
+    <div class="rv-foot"><div class="grades glass">
       ${['Bilmedim', 'Zor', 'İyi', 'Kolay'].map((l, g) => `<button class="g${g}" data-grade="${g}">${l}<small>${SRS.label(c.srs, g)}</small></button>`).join('')}
-    </div></div>` : `<div class="rv-foot"><button id="revealBtn" class="primary block-btn">Göster</button></div>`;
+    </div></div>` : `<div class="rv-foot"><button id="revealBtn" class="primary block-btn glass">Göster</button></div>`;
 
   const photo = cardPhoto(c), total = reviewState.done + due.length;
-  area.innerHTML = `${photo ? `<div class="rv-photo${reviewState.revealed ? ' small' : ''}"><img src="${esc(photo)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.nextElementSibling.nextElementSibling.classList.remove(&quot;photo&quot;); this.parentNode.remove()"></div>` : ''}
-    <div class="rv-bar"><button class="icon-btn" id="rvClose" aria-label="Tekrarı kapat">${icon('close', 24)}</button>
+  area.innerHTML = `${photo ? `<div class="rv-amb"><img src="${esc(photo)}" alt="" referrerpolicy="no-referrer"></div><div class="rv-photo${reviewState.revealed ? ' small' : ''}"><img src="${esc(photo)}" alt="" referrerpolicy="no-referrer" onerror="document.querySelector('#reviewArea .card').classList.remove('photo'); document.querySelector('.rv-amb')?.remove(); this.parentNode.remove()"></div>` : ''}
+    <div class="rv-bar"><button class="icon-btn glass" id="rvClose" aria-label="Tekrarı kapat">${icon('close', 24)}</button>
       <div class="rv-prog"><span style="width:${Math.round(reviewState.done / total * 100)}%"></span></div><span>${reviewState.done + 1} / ${total}</span>
-      ${reviewState.last ? `<button class="icon-btn" id="rvUndo" aria-label="Son notu geri al">${icon('review', 21)}</button>` : ''}</div>
+      ${reviewState.last ? `<button class="icon-btn glass" id="rvUndo" aria-label="Son notu geri al">${icon('review', 21)}</button>` : ''}</div>
     <div class="card${photo ? ' photo' : ''}${reviewState.revealed ? ' open' : ''}">${front}<div class="rv-gap"></div>${back}</div>`;
   window.scrollTo(0, 0);
   rvTone();
@@ -902,8 +905,8 @@ function renderCard() {
   const ox = oxOfCard(c), n = c.term.length, shown = openReveal.has(c.id), dict = openDicts.has(c.id);
   box.className = 'cv L' + (ox ? ox.rows[0].level : isPhrase(c) ? 'P' : 0) + (c.tweet && normalizeText(c.term) === normalizeText(c.tweet.text) ? ' whole' : '');
   box.innerHTML = `
-    <header class="cv-top">
-      <div class="cv-bar"><button class="icon-btn" id="cvBack" aria-label="Kartlara dön">${icon('back', 24)}</button><span>${esc(fmtAdded(c.createdAt))}</span></div>
+    <div class="cv-bar"><button class="icon-btn glass" id="cvBack" aria-label="Kartlara dön">${icon('back', 24)}</button></div>
+    <header class="cv-top"><span class="cv-date">${esc(fmtAdded(c.createdAt))}</span>
       <h1 style="--n:${longestWord(c.term)}"${n > 60 ? ' class="x"' : n > 22 ? ' class="s"' : n > 10 ? ' class="m"' : ''}>${esc(c.term)}</h1>
       <div class="cv-ox">${oxCardText(ox)}</div>
     </header>
@@ -919,9 +922,9 @@ function renderCard() {
       </div>
     </div>
     <div class="cv-foot">
-      ${c.status === 'ready' ? `<button class="reveal-btn${shown ? ' open' : ''}" data-act="reveal" data-id="${c.id}" aria-expanded="${shown}">${icon('eye', 22)}<span>${shown ? 'Türkçesini gizle' : 'Türkçesini göster'}</span></button>` : '<span></span>'}
-      <button data-speak="${esc(c.term)}" aria-label="Sesli oku">${icon('speak', 22)}</button>
-      <button class="${dict ? 'on' : ''}" data-act="dict" data-id="${c.id}" aria-label="Sözlük" aria-pressed="${dict}">${icon('dict', 22)}</button>
+      ${c.status === 'ready' ? `<button class="reveal-btn glass${shown ? ' open' : ''}" data-act="reveal" data-id="${c.id}" aria-expanded="${shown}">${icon('eye', 22)}<span>${shown ? 'Türkçesini gizle' : 'Türkçesini göster'}</span></button>` : '<span></span>'}
+      <button class="glass" data-speak="${esc(c.term)}" aria-label="Sesli oku">${icon('speak', 22)}</button>
+      <button class="glass${dict ? ' on' : ''}" data-act="dict" data-id="${c.id}" aria-label="Sözlük" aria-pressed="${dict}">${icon('dict', 22)}</button>
     </div>`;
   box.scrollTop = top;
   if (foc) box.querySelector(`[data-act="${foc}"]`)?.focus({ preventScroll: true });
@@ -1012,7 +1015,7 @@ function toggleSelect(id, opt) {
     document.body.classList.add('selecting');
     onBack('sel', () => { endSelect(); opt.render(); });
     $('#selBar').hidden = false;
-    $('#selBar').innerHTML = `<span>${sel.ids.size} ${opt.noun} seçildi</span><button data-sel="no">Vazgeç</button><button class="del" data-sel="del">${icon('trash', 20)}<span>Sil</span></button>`;
+    $('#selBar').innerHTML = `<div class="sel-in glass"><span>${sel.ids.size} ${opt.noun} seçildi</span><button data-sel="no">Vazgeç</button><button class="del" data-sel="del">${icon('trash', 20)}<span>Sil</span></button></div>`;
   }
   opt.render();
 }
@@ -1030,6 +1033,7 @@ function renderSettings() {
   $('#model').value = settings.model;
   $('#closeAfterSave').checked = settings.closeAfterSave;
   $('#autoSpeak').checked = settings.autoSpeak;
+  $('#solidGlass').checked = store.get('solidGlass', false);
   $$('#uiTheme button').forEach((b) => { const on = b.dataset.uiTheme === store.get('uiTheme', 'dark'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   const ready = cards.filter((c) => c.status === 'ready');
   const reviewedToday = cards.filter((c) => c.lastReviewed && now() - c.lastReviewed < DAY).length;
@@ -1183,12 +1187,15 @@ function bind() {
   };
   $('#view-list').addEventListener('click', onList);
   $('#cardView').addEventListener('click', onList);
+  // gövde geri düğmesinin altına gelince düğmenin camı zemine uyar
+  $('#cardView').addEventListener('scroll', () => { const m = $('#cardView .cv-main'); if (m) $('#cardView .cv-bar').classList.toggle('on', m.getBoundingClientRect().top < 44); }, { passive: true });
 
   // ayarlar ayrı bir "Kaydet" düğmesi olmadan, değiştikleri anda kaydedilir
   const saveField = (id, fn) => $(id).addEventListener('change', () => { fn(); toast('Kaydedildi'); });
   saveField('#apiKey', () => { store.set('apiKey', $('#apiKey').value.trim()); enrichPending(); });
   saveField('#model', () => store.set('model', $('#model').value.trim() || 'gemini-2.5-flash-lite'));
   saveField('#closeAfterSave', () => store.set('closeAfterSave', $('#closeAfterSave').checked));
+  $('#solidGlass').addEventListener('change', () => { store.set('solidGlass', $('#solidGlass').checked); applyGlass(); });
   saveField('#autoSpeak', () => store.set('autoSpeak', $('#autoSpeak').checked));
   $('#testKey').addEventListener('click', async () => {
     store.set('apiKey', $('#apiKey').value.trim());
@@ -1457,6 +1464,7 @@ function handleLaunchParams() {
   bindBook();
   bindDiscover();
   bindSourceSettings();
+  initGlass();
   $('#netBadge').hidden = navigator.onLine;
   try {
     await loadCards();

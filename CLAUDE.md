@@ -28,7 +28,7 @@ uygulaması var: **Lens Seçim** (paylaş menüsü, sayfa getirme).
 
 ## Tasarım
 
-Görünüm kuralları `DESIGN.md`'de ("Vitrin": koyu, fotoğraf önde, Figtree; kitapta Newsreader; yerel `fonts/`). Yeni ekran/öğe ona uyar.
+Görünüm kuralları `DESIGN.md`'de ("Liquid Glass": koyu, fotoğraf kenardan kenara, yalnız yüzen düğme/menü cam; Figtree; kitapta Newsreader; yerel `fonts/`). Yeni ekran/öğe ona uyar.
 `tasarim/` klasörü yalnız seçim için yapılmış örnek sayfalardır; canlıya (main) alınmaz.
 
 ## Kesin ürün kararları
@@ -55,7 +55,7 @@ Keşfet akışını saatlik yapmak · pano/seçim kartlarına kaynak bağlantıs
 ## Mimari
 
 Build yok: düz HTML/CSS/JS. Script sırası `index.html`'de: icons.js, readability.js, page-extract.js, reader.js, sources.js,
-reader-extras.js, book.js, discover.js, backup.js, app.js (hepsi global fonksiyonlar; aynı adla iki `const` tanımlama → sayfa çöker, test bunu yakalar).
+reader-extras.js, book.js, discover.js, backup.js, glass.js, app.js (hepsi global fonksiyonlar; aynı adla iki `const` tanımlama → sayfa çöker, test bunu yakalar).
 
 | Dosya | Görev |
 |---|---|
@@ -63,6 +63,7 @@ reader-extras.js, book.js, discover.js, backup.js, app.js (hepsi global fonksiyo
 | `reader.js` | Oxford (`loadOxford`, `oxLookup`, `lemmaCandidates`, rozetler), yazı içe aktarma (Jina/Readability/telefon/Reddit), kütüphane, okuyucu, kelime paneli |
 | `reader-extras.js` | Sözlükler, sürükleyerek kalıp seçme, yazı sonu özeti, zorluk etiketi, "başka yerlerde gördün" (sightings), Gemini kalıp bulma, panelde "gördüğün yerler" |
 | `book.js` | E-kitap: EPUB açma (kendi zip okuyucusu, `DecompressionStream`; nav/ncx içindekiler, DRM reddi, resimler veri adresi) → `articles`'a `kind: 'book'` (`chapters: [{title,b0,b1,w,w0}]`, `pos`). Okuyucuda bölüm bölüm **sayfalı** görünüm (CSS sütunları, kaydır/kenara dokun/ok tuşları), içindekiler, bölüm sonu özeti; kalıplar (`phCh`) ve "baktığın kelimeler" (`looked[].ch`) bölüm bazında. Blok numaraları kitap boyunca tek |
+| `glass.js` | Cam malzemesi (`.glass`: kırılma haritası, kenar ışığı, dokunma ışığı, `html[data-glass]` lens/blur/solid) ve alt menü davranışı (`bindTabBar`) |
 | `sources.js` | Engel sayfası tespiti, Reddit yardımcıları, Lens Seçim intent bağlantıları |
 | `discover.js` | Keşfet akışı (`feed` dalındaki `feed.json`, `tools/feeds.py` 3 saatte bir) |
 | `backup.js` | Tam yedek (Ayarlar → Yedek), sürüm 2: `{cards, articles, store}` parça parça Blob; geçici anahtarlar hariç (`BACKUP_SKIP`). İçe aktarma birleştirir, silmez: kartta son tekrarı yeni olan, yazıda son açılan kazanır; tek IndexedDB işlemi, sonra sayfa yenilenir. v1 ve düz kart dizisi de okunur. Android `window.nativeSaveBlob(ad, blob)` verirse dosyayı o kaydeder |
