@@ -459,15 +459,13 @@ async function renderLibrary() {
       </div>
       <div class="lib-side">${a.diff ? `<span class="lv ${diffClass(a)}">${esc(a.diff.level)}</span>` : ''}<span>${done(a) ? `${icon('check', 13)}bitti` : reading(a) ? `%${Math.round(a.progress * 100)}` : `${a.minutes} dk`}</span></div>
     </li>`;
-  // kapaklı kutu: en son okunan yarım yazı; yoksa sıradaki okunmamış yazı. Altında bekleyen tekrar
+  // kapaklı kutu: en son okunan yarım yazı; yoksa sıradaki okunmamış yazı
   const hero = list.find(reading) || list.find((a) => !done(a));
   const left = hero && (!reading(hero) ? `${hero.minutes} dk` : hero.kind === 'book' ? `%${Math.round(hero.progress * 100)}` : `${Math.max(1, Math.round(hero.minutes * (1 - hero.progress)))} dk kaldı`);
-  const due = dueCards().length;
   $('#readTop').innerHTML = (hero ? `<div class="hero${cls(hero)}" data-open="${hero.id}">${libCover(hero)}
       <div class="lib-txt"><div class="lib-title" role="button" tabindex="0">${title(hero)}</div>
       <div class="sub"><span>${from(hero)}</span>${reading(hero) ? '' : `<span>${left}</span>`}</div>${reading(hero) ? `<div class="lib-prog">${bar(hero)}<span>${left}</span></div>` : ''}</div>
-      ${hero.kind === 'book' && hero.image ? `<img class="lib-cover" src="${esc(hero.image)}" alt="">` : ''}</div>` : '')
-    + (due ? `<button class="due-row" id="dueCard"><span>Tekrar bekleyen</span><b aria-label="${due} kelime">${due}</b></button>` : '');
+      ${hero.kind === 'book' && hero.image ? `<img class="lib-cover" src="${esc(hero.image)}" alt="">` : ''}</div>` : '');
   // tek liste: önce okunacaklar, sonra bitenler
   const rest = list.filter((a) => a !== hero && !done(a)).concat(list.filter(done));
   $('#libList').innerHTML = !list.length ? emptyHTML({ ico: 'article', title: 'Kütüphanen boş', text: 'Chrome’da bir sayfayı ⋮ → Paylaş → <b>Lens</b> ile gönder, yukarıdaki düğmelerle link yapıştır ya da EPUB kitap aç, istersen Keşfet’ten bir yazı seç.',
@@ -940,7 +938,6 @@ function bindReader() {
 
   // kütüphane
   const onLib = (e) => {
-    if (e.target.closest('#dueCard')) return show('review');
     const it = e.target.closest('[data-open]');
     if (it) openArticle(it.dataset.open, true);
   };
