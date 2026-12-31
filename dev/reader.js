@@ -203,7 +203,13 @@ function tidyBlocks(blocks, title) {
 }
 
 let articles = [];
-async function loadArticles() { try { articles = (await DB.all('articles')) || []; } catch { articles = []; } }
+async function loadArticles() {
+  try { articles = (await DB.all('articles')) || []; } catch { articles = []; }
+  for (const a of articles) if (a.tweet) { // eski tweet'lerde kalmış "&amp;"
+    a.title = unAmp(a.title); a.tweet.text = unAmp(a.tweet.text);
+    for (const b of a.blocks || []) if (typeof b.t === 'string' && typeof b.text === 'string') b.text = unAmp(b.text);
+  }
+}
 // geçici yazı desteği (ephemeral: true); tweet'ler artık Kütüphanem'e kaydedilir
 const tempArticles = new Map();
 async function saveArticle(a) {

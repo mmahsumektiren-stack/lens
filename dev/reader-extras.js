@@ -303,7 +303,7 @@ function sightingsHTML(c, all = false) {
   if (!S.length) return '';
   const shown = all ? S : S.slice(0, SIGHT_SHOW);
   return `<section class="sec sights"><div class="sec-h"><span>Başka yerlerde</span><b class="cnt">${S.length}</b></div>
-    ${shown.map((x) => sightLine(x, c)).join('')}
+    <div class="cv-box">${shown.map((x) => sightLine(x, c)).join('')}</div>
     ${S.length > shown.length ? `<button class="more-btn" data-act="more" data-id="${esc(c.id)}">${S.length - shown.length} yer daha göster ${icon('down', 16)}</button>` : ''}
   </section>`;
 }

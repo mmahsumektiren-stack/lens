@@ -179,7 +179,14 @@ const DB = {
 };
 
 let cards = [];
-async function loadCards() { cards = (await DB.all()) || []; }
+async function loadCards() {
+  cards = (await DB.all()) || [];
+  for (const c of cards) { // eski kayıtlarda kalmış "&amp;"
+    if (c.context) c.context = unAmp(c.context);
+    if (c.tweet?.text) c.tweet.text = unAmp(c.tweet.text);
+    for (const x of c.sightings || []) if (x.s) x.s = unAmp(x.s);
+  }
+}
 async function saveCard(c) {
   await DB.put(c);
   const i = cards.findIndex((x) => x.id === c.id);
@@ -437,8 +444,10 @@ function refreshUI() {
 
 /* ---------- metin hazırlama ---------- */
 const URL_RE = /https?:\/\/\S+/g;
+// X bazı metinleri "&amp;" gibi kodlarla veriyor
+const unAmp = (t) => String(t ?? '').replace(/&(amp|lt|gt|quot|#39);/g, (m, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }[k]));
 function cleanShared(text) {
-  return String(text || '').replace(URL_RE, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  return unAmp(text).replace(URL_RE, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
 }
 function tokenize(text) {
   // kelimeleri noktalama olmadan, ama orijinal sırasıyla
@@ -597,7 +606,7 @@ function tweetHTML(t, bodyHTML) {
     </header>
     <div class="tw-text">${bodyHTML}</div>
     ${photos.length ? `<div class="tw-media n${photos.length}">${photos.map((u) => `<img src="${esc(u)}" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">`).join('')}</div>` : ''}
-    <footer class="tw-foot">${esc(tweetDate(t.date))}${t.url ? ` · <a href="${esc(t.url)}" target="_blank" rel="noopener">X'te aç ${icon('external', 14)}</a>` : ''}</footer>
+    <footer class="tw-foot"><span class="tw-when">${esc(tweetDate(t.date))}</span>${t.url ? `<i class="tw-dot"> · </i><a href="${esc(t.url)}" target="_blank" rel="noopener">X'te aç ${icon('external', 14)}</a>` : ''}</footer>
   </article>`;
 }
 
@@ -766,11 +775,11 @@ function meaningHTML(c) {
 function examplesHTML(c) {
   const ex = c.ai?.examples || [];
   if (!ex.length) return '';
-  return `<section class="sec"><div class="sec-h"><span>Örnekler</span>${openReveal.has(c.id) ? '' : '<small>Türkçesi için dokun</small>'}</div>
-    ${ex.map((x, i) => { const on = openReveal.has(c.id) || openEx.has(c.id + ':' + i); return `<div class="ex2${on ? ' on' : ''}">
+  return `<section class="sec exs"><div class="sec-h"><span>Örnekler</span>${openReveal.has(c.id) ? '' : '<small>Türkçesi için dokun</small>'}</div>
+    <div class="cv-box">${ex.map((x, i) => { const on = openReveal.has(c.id) || openEx.has(c.id + ':' + i); return `<div class="ex2${on ? ' on' : ''}">
       <button class="ex-en" data-act="ex" data-id="${esc(c.id)}" data-i="${i}" aria-expanded="${on}">${esc(x.en)}</button>
       <button class="speak" data-speak="${esc(x.en)}" aria-label="Sesli oku">${icon('speak', 16)}</button>
-      ${on && x.tr ? `<div class="ex-tr">${esc(x.tr)}</div>` : ''}</div>`; }).join('')}
+      ${on && x.tr ? `<div class="ex-tr">${esc(x.tr)}</div>` : ''}</div>`; }).join('')}</div>
   </section>`;
 }
 // metinde kartın geçtiği her yeri işaretle: kelime çekimleriyle (compromise → compromises), kalıp olduğu gibi
