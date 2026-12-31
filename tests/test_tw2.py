@@ -23,8 +23,8 @@ with sync_playwright() as p:
     pg.click('.tabs [data-view=list]'); pg.wait_for_timeout(400)
     pg.screenshot(path=S+'/cards_new.png')
     n0=pg.locator('#cardList .item').count()
-    pg.click('#cardList .item:nth-child(2) .del-btn'); pg.wait_for_timeout(400)
-    print('silme:', n0,'→',pg.locator('#cardList .item').count())
+    pg.click('#cardList .item:nth-child(2) .head'); pg.click('#cardView [data-act=del]'); pg.wait_for_timeout(400)
+    assert pg.is_hidden('#cardView') and pg.locator('#cardList .item').count()==n0-1
     pg.click('#cardList .item .head'); pg.wait_for_timeout(200); pg.screenshot(path=S+'/cards_open.png')
     b.close()
 srv.terminate(); print('errs',errs)
