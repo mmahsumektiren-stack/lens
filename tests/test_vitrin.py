@@ -30,6 +30,11 @@ with sync_playwright() as p:
     pg.click('[data-lv=ph]'); assert rows()=='o', rows()
     pg.click('[data-lv="3"]'); pg.click('[data-lv="2"]'); pg.click('[data-lv=all]')
     assert pg.inner_text('.item[data-id=c] .lvt')=='A1' and pg.locator('.item[data-id=o] .m').inner_text()=='' and 'anlam' not in pg.inner_text('#cardList')
+    # aşağı kaydırınca seviye düğmeleri üstte kalır ve basılabilir
+    pg.evaluate("document.body.style.minHeight='3000px';document.querySelector('#view-list').style.minHeight='2500px';scrollTo(0,900)"); pg.wait_for_timeout(100)
+    bx=pg.locator('[data-lv="4"]').bounding_box(); assert 0<=bx['y']<30, bx
+    pg.click('[data-lv="4"]'); assert rows()=='dc' and pg.evaluate('scrollY')==0
+    pg.click('[data-lv=all]'); pg.evaluate("document.body.style.minHeight='';document.querySelector('#view-list').style.minHeight=''")
     # arama düğmesi
     pg.click('#searchBtn'); pg.fill('#search','drou'); assert rows()=='d'; pg.click('#searchBtn'); assert rows()=='rdoc' and pg.is_hidden('#search')
     # karttan yazıya git, geri → aynı kart, geri → liste
