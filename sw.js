@@ -2,22 +2,22 @@
 // Asıl Lens (/lens/) ve test kopyası (/lens/dev/) aynı sitede: önbellekleri ayrı adlarla tutulur, birbirine dokunmaz.
 const BASE = new URL('./', self.location).pathname;
 const PREFIX = /\/dev\/$/.test(BASE) ? 'lensdev-' : 'lens-';
-const VERSION = PREFIX + 'v59';
+const VERSION = PREFIX + 'v60';
 const SHELL = [
   './',
   './index.html',
-  './styles.css?v=59',
-  './app.js?v=59',
-  './glass.js?v=59',
-  './reader.js?v=59',
-  './sources.js?v=59',
-  './reader-extras.js?v=59',
-  './book.js?v=59',
-  './discover.js?v=59',
-  './backup.js?v=59',
-  './icons.js?v=59',
-  './readability.js?v=59',
-  './page-extract.js?v=59',
+  './styles.css?v=60',
+  './app.js?v=60',
+  './glass.js?v=60',
+  './reader.js?v=60',
+  './sources.js?v=60',
+  './reader-extras.js?v=60',
+  './book.js?v=60',
+  './discover.js?v=60',
+  './backup.js?v=60',
+  './icons.js?v=60',
+  './readability.js?v=60',
+  './page-extract.js?v=60',
   './oxford.json?v=7',
   './manifest.webmanifest',
   './icon-192.png',

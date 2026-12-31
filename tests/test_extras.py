@@ -60,7 +60,7 @@ with sync_playwright() as p:
     print('kart sayısı:', pg.evaluate("cards.length"), [x['term'] for x in pg.evaluate("cards")], '| durum:', set(x['status'] for x in pg.evaluate("cards")))
     print('özet sonra:', pg.inner_text('#rSum').replace('\n',' | ')[:120])
     # 5) kütüphane zorluk
-    pg.click('#rBack'); pg.wait_for_selector('.lib-item'); print('kütüphane:', pg.inner_text('.lib-item').replace('\n',' | '))
+    pg.click('#rBack'); pg.wait_for_selector('#view-read:not([hidden]) [data-open]'); print('kütüphane:', pg.inner_text('#paneLib').replace('\n',' | '))
     pg.screenshot(path=S+'/x-lib.png')
     b.close()
 srv.terminate(); print('errs',errs)
