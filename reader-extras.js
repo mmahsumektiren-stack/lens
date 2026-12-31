@@ -180,11 +180,7 @@ async function ensureDifficulty(list) {
     if (d) { a.diff = d; saveArticle(a); }
   }
 }
-function diffBadge(a) {
-  if (!a.diff) return '';
-  const cls = { A2: 'l2', B1: 'l3', B2: 'l4', C1: 'l5', 'C1+': 'l5' }[a.diff.level] || '';
-  return `<span class="lv ${cls}">${esc(a.diff.level)}</span> <span class="sub">~${a.diff.hard} zor kelime</span>`;
-}
+const diffClass = (a) => ({ A2: 'l2', B1: 'l3', B2: 'l4', C1: 'l5', 'C1+': 'l5' }[a.diff?.level] || '');
 
 /* ---------- kartladığın kelimelere yeni yazılarda rastlamak ----------
    Yazı açılınca kartlarındaki kelime/kalıpların geçtiği cümleler bulunur ve karta "başka yerlerde" örneği olarak eklenir.

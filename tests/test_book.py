@@ -196,13 +196,12 @@ with sync_playwright() as p:
 
     # geri → kütüphane; yeniden açınca kaldığı yerden
     pg.click('#rBack')
-    pg.wait_for_selector('#view-read:not([hidden]) .lib-item img.lib-cover')
-    sub = pg.inner_text('.lib-item .sub')
-    assert 'Ada Lowell' in sub and '4 bölüm' in sub, sub
+    pg.wait_for_selector('#view-read:not([hidden]) .lib-pic.book img') # bitti: Bitenler rafında
+    assert 'Bitenler' in pg.inner_text('#libList')
     pg.screenshot(path=f'{OUT}/book-lib.png')
     pg.reload()
-    pg.wait_for_selector('.lib-item')
-    pg.click('.lib-item')
+    pg.wait_for_selector('[data-open]')
+    pg.click('[data-open]')
     pg.wait_for_selector('#bkPages .w')
     assert state(pg)['ch'] == 3 and state(pg)['page'] == 1, state(pg)
     # aynı kitap tekrar eklenmez

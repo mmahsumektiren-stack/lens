@@ -421,6 +421,21 @@ async function importTextArticle(text, title = '', url = '') {
 }
 
 /* ---------- kütüphane ---------- */
+let libDoneAll = false;
+/* Her yazının bir görseli var: fotoğrafı, tweet'in fotoğrafı ya da yazarın resmi; hiçbiri yoksa sitenin renginde baş harfi.
+   Resim yüklenmezse kendini siler, altındaki harf görünür. */
+function libCover(a, big) {
+  const t = a.tweet, media = t?.photos?.[0];
+  const src = a.image || media || (t?.avatar || '').replace('_normal.', '_400x400.');
+  const name = t ? t.name || t.handle || 'X' : a.kind === 'book' ? a.title : a.site || a.title || '';
+  let h = 0;
+  for (const c of name) h = (h * 31 + c.codePointAt(0)) % 997;
+  h = [18, 145, 180, 220, 250, 280, 320, 350][h % 8]; // çamurlu sarı-yeşil yok
+  const own = a.url || t || a.kind === 'book';
+  const ch = own ? esc((name.replace(/^(the|a) /i, '').match(/[\p{L}\p{N}]/u) || ['•'])[0].toLocaleUpperCase('en')) : icon('article', 30);
+  const soft = big && (a.kind === 'book' || (!a.image && !media)); // kitap kapağı ve küçük yazar resmi büyütülünce bulanık zemin olur
+  return `<div class="lib-gen" style="--h:${h}" aria-hidden="true">${ch}</div>` + (src ? `<img class="lib-bg${soft ? ' lib-amb' : ''}" src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : '');
+}
 async function renderLibrary() {
   await loadArticles();
   // eski sürümlerde yazı sanılıp kaydedilmiş engel sayfalarını temizle
@@ -430,33 +445,39 @@ async function renderLibrary() {
   const list = articles.slice().sort((a, b) => (b.lastOpened || b.createdAt) - (a.lastOpened || a.createdAt));
   await ensureDifficulty(list);
   await loadOxford();
-  const bookBy = (a) => `${esc(a.author || 'Kitap')} · ${a.chapters.length} bölüm`;
-  const sub = (a) => (a.kind === 'book' ? bookBy(a) : `${esc(a.site)} · ${a.minutes} dk`) + (a.progress > 0.97 ? ' · bitti' : a.progress > 0.02 ? ` · %${Math.round(a.progress * 100)}` : '');
-  const img = (a) => (a.image ? `<img${a.kind === 'book' ? ' class="lib-cover"' : ''} src="${esc(a.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : '');
+  const bookBy = (a) => esc(a.author || 'Kitap');
+  const done = (a) => a.progress > 0.97, reading = (a) => a.progress > 0.02 && !done(a);
+  const tw = (a) => a.tweet;
+  const title = (a) => esc(tw(a)?.text ? tw(a).text.replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim().slice(0, 220) || a.title : a.title);
+  const from = (a) => a.kind === 'book' ? bookBy(a) : esc(tw(a) ? tw(a).name || '@' + tw(a).handle : a.site);
   const bar = (a) => `<div class="lib-bar"><span style="width:${Math.round((a.progress || 0) * 100)}%"></span></div>`;
-  const reading = (a) => a.progress > 0.02 && a.progress < 0.97;
-  const amb = (a) => (a.kind === 'book' && a.image ? `<img class="lib-amb" src="${esc(a.image)}" alt="" onerror="this.remove()">` : ''); // kitap: zemin kapağın kendi rengi
+  const pic = (a) => `<div class="lib-pic${a.kind === 'book' ? ' book' : ''}">${libCover(a)}${a.diff ? `<span class="lv ${diffClass(a)}">${esc(a.diff.level)}</span>` : ''}</div>`;
+  const hits = (a) => { const n = cardHitCount(a); return n ? `<span class="hits" aria-label="${n} kartın geçiyor">${icon('cards', 14)}${n}</span>` : ''; };
+  const cls = (a) => (sel.ids.has(a.id) ? ' sel' : '');
   const itemHTML = (a) => `
-    <li class="lib-item${sel.ids.has(a.id) ? ' sel' : ''}" data-open="${a.id}">
-      ${img(a)}
+    <li class="lib-item${cls(a)}" data-open="${a.id}">
+      ${pic(a)}
       <div class="lib-txt">
-        <div class="lib-title" role="button" tabindex="0">${esc(a.title)}</div>
-        <div class="sub">${sub(a)}</div>
-        ${a.diff || cardHitCount(a) || a.looked?.length ? `<div class="lib-diff">${a.diff ? diffBadge(a) : ''}${cardHitCount(a) ? `<span class="hits">${icon('cards', 13)}${cardHitCount(a)} kartın geçiyor</span>` : ''}${a.looked?.length ? `<span class="sub">${a.looked.length} kelimeye baktın</span>` : ''}</div>` : ''}
-        ${reading(a) ? bar(a) : ''}
+        <div class="lib-title" role="button" tabindex="0">${title(a)}</div>
+        <div class="sub"><span>${from(a)}</span><span>${reading(a) ? `%${Math.round(a.progress * 100)}` : `${a.minutes} dk`}</span>${hits(a)}</div>
       </div>
     </li>`;
-  // kaldığın yer: en son okunan yarım yazı büyük kartta
-  const hero = list.find(reading);
-  const left = hero && (hero.kind === 'book' ? `%${Math.round(hero.progress * 100)}` : `${Math.max(1, Math.round(hero.minutes * (1 - hero.progress)))} dk kaldı`);
+  // büyük kart: en son okunan yarım yazı; yoksa sıradaki okunmamış yazı
+  const hero = list.find(reading) || list.find((a) => !done(a));
+  const left = hero && (!reading(hero) ? `${hero.minutes} dk` : hero.kind === 'book' ? `%${Math.round(hero.progress * 100)}` : `${Math.max(1, Math.round(hero.minutes * (1 - hero.progress)))} dk kaldı`);
   const due = dueCards().length;
-  $('#readTop').innerHTML = (hero ? `<div class="lib-item hero${sel.ids.has(hero.id) ? ' sel' : ''}" data-open="${hero.id}">${amb(hero)}${img(hero)}
-      <div class="lib-txt"><div class="lib-title" role="button" tabindex="0">${esc(hero.title)}</div><div class="sub">${hero.kind === 'book' ? bookBy(hero) : esc(hero.site)}</div>
-      <div class="lib-prog">${bar(hero)}<span>${left}</span></div></div></div>` : '')
+  $('#readTop').innerHTML = (hero ? `<div class="lib-item hero${cls(hero)}" data-open="${hero.id}">${libCover(hero, true)}
+      <div class="lib-txt"><div class="lib-title" role="button" tabindex="0">${title(hero)}</div>
+      ${reading(hero) ? `<div class="sub">${from(hero)}</div><div class="lib-prog">${bar(hero)}<span>${left}</span></div>` : `<div class="sub">${from(hero)} · ${left}</div>`}</div>
+      ${hero.kind === 'book' && hero.image ? `<img class="lib-cover" src="${esc(hero.image)}" alt="">` : ''}</div>` : '')
     + (due ? `<button class="due-card" id="dueCard"><span><b>${due} kelime tekrar bekliyor</b><small>Yaklaşık ${Math.max(1, Math.round(due / 4))} dakika</small></span>${icon('play', 48)}</button>` : '');
+  // bitenler listeyi doldurmaz: yana kayan kapaklar, istenirse tam liste
+  const rest = list.filter((a) => a !== hero && !done(a)), fin = list.filter(done);
+  const finHTML = fin.length ? `<li class="lib-sec"><h2>Bitenler <span class="sub">${fin.length}</span></h2>${fin.length > 3 ? `<button data-done>${libDoneAll ? 'Daralt' : 'Tümü'}</button>` : ''}</li>`
+    + (libDoneAll ? fin.map(itemHTML).join('') : `<li class="lib-shelf"><ul>${fin.slice(0, 12).map((a) => `<li class="lib-tile${cls(a)}" data-open="${a.id}">${pic(a)}<div class="lib-title" role="button" tabindex="0">${title(a)}</div></li>`).join('')}</ul></li>`) : '';
   $('#libList').innerHTML = !list.length ? emptyHTML({ ico: 'article', title: 'Kütüphanen boş', text: 'Chrome’da bir sayfayı ⋮ → Paylaş → <b>Lens</b> ile gönder, yukarıdaki düğmelerle link yapıştır ya da EPUB kitap aç, istersen Keşfet’ten bir yazı seç.',
       action: actionHTML({ label: 'Keşfet’e göz at', ico: 'read', id: 'emptyDisc' }) })
-    : list.filter((a) => a !== hero).map(itemHTML).join('');
+    : rest.map(itemHTML).join('') + finHTML;
 }
 
 /* ---------- okuyucu ---------- */
@@ -925,6 +946,7 @@ function bindReader() {
   // kütüphane
   const onLib = (e) => {
     if (e.target.closest('#dueCard')) return show('review');
+    if (e.target.closest('[data-done]')) { libDoneAll = !libDoneAll; return renderLibrary(); }
     const it = e.target.closest('[data-open]');
     if (it) openArticle(it.dataset.open, true);
   };
