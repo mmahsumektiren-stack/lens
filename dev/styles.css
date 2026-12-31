@@ -61,7 +61,7 @@
   --hard: #f0c36d;
   --easy: #9cc7f0;
   /* Oxford seviyeleri: her zemin üstünde koyu yazıyla */
-  --lv1: #5fe0d6; --lv2: #63dc7c; --lv3: #c6a0ff; --lv4: #74b9ff; --lv5: #ff9f43; --lv0: #ff8fa3; /* Oxford'da yok: mercan */ --lvp: #ffd84a; /* kalıp */ --lv-ink: #0a0a0c;
+  --lv1: #5fe0d6; --lv2: #63dc7c; --lv3: #c6a0ff; --lv4: #74b9ff; --lv5: #ff9f43; --lv0: #ff9fbe; /* Oxford'da yok: pembe */ --lvp: #ffd84a; /* kalıp */ --lv-ink: #0a0a0c;
 
   --head: 'Figtree Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --sans: var(--head);
@@ -614,7 +614,7 @@ body.card-open { overflow: hidden; }
 .cv { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; background: var(--bg); color: var(--text); overflow-y: auto; overscroll-behavior: contain; scroll-padding-bottom: 110px; }
 /* kartın içi seviyesinin renginde: vurgu ve ana düğme */
 .cv { --accent: var(--lv); --accent-text: var(--lv); }
-:root[data-ui="light"] .cv { --accent-text: color-mix(in srgb, var(--lv) 46%, #17191c); } :root[data-ui="light"] .cv.L5 { --accent-text: #9a4208; } :root[data-ui="light"] .cv.L0 { --accent-text: #a32a45; } :root[data-ui="light"] .cv.LP { --accent-text: #755800; }
+:root[data-ui="light"] .cv { --accent-text: color-mix(in srgb, var(--lv) 46%, #17191c); } :root[data-ui="light"] .cv.L5 { --accent-text: #9a4208; } :root[data-ui="light"] .cv.L0 { --accent-text: #a3295a; } :root[data-ui="light"] .cv.LP { --accent-text: #755800; }
 .cv-top h1 { margin: 0; font: 700 min(70px, calc((100vw - 44px) / (var(--n, 8) * .54)))/1 var(--head); letter-spacing: -.04em; overflow-wrap: anywhere; }
 .cv-top h1.m { font-size: min(50px, calc((100vw - 44px) / (var(--n, 8) * .54))); } .cv-top h1.s { font-size: min(36px, calc((100vw - 44px) / (var(--n, 8) * .54))); line-height: 1.08; letter-spacing: -.03em; } .cv-top h1.x { font-size: 23px; line-height: 1.3; letter-spacing: -.01em; font-weight: 600; }
 .cv-ox { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 12px; font-size: 17px; font-weight: 600; }
