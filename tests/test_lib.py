@@ -25,7 +25,7 @@ with sync_playwright() as p:
     assert pg.locator('[data-open=b] img').count()==0 and pg.inner_text('[data-open=b] .lib-gen')=='G'
     # tweet: kırpılmış başlık değil asıl metin, altında yazarın adı ve resmi
     t=pg.inner_text('[data-open=t]'); assert 'how much they matter.' in t and 't.co' not in t and 'Ann' in t and pg.locator('[data-open=t] img').count()==1, t
-    pg.click('[data-done]'); assert ids('#libList .lib-item')=='b,t,f1,f2,f3,f4'; pg.click('[data-done]')
+    pg.click('[data-done]'); pg.wait_for_selector('.lib-item[data-open=f1]'); assert ids('#libList .lib-item')=='b,t,f1,f2,f3,f4'; pg.click('[data-done]'); pg.wait_for_selector('.lib-tile')
     # rafta basılı tutunca seçilir ve silinir
     pg.locator('.lib-tile').first.scroll_into_view_if_needed(); q=pg.locator('.lib-tile').first.bounding_box()
     pg.mouse.move(q['x']+40,q['y']+40); pg.mouse.down(); pg.wait_for_timeout(600); pg.mouse.up(); pg.wait_for_timeout(150)
