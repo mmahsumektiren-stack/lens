@@ -1,6 +1,6 @@
 # Lens tasarım dili — "Liquid Glass"
 
-İçerik (fotoğraf, kelime, cümle) kenardan kenara ve önde; düğme ve menüler onun üstünde yüzen cam. Süs ve tema yok, her gün rahat
+İçerik (fotoğraf, kelime, cümle) önde; düğme ve menüler onun üstünde yüzen cam. Süs ve tema yok, her gün rahat
 kullanılır. Yerleşim ve kart kuralları MME'nin seçimi (Aralık 2026: Vitrin + renkli seviyeli liste + renkli kart); malzeme Apple'ın
 Liquid Glass ilkelerinden (HIG → Materials, WWDC25 219 ve 356).
 
@@ -65,8 +65,8 @@ Her hareket bir şeyin nereden gelip nereye gittiğini anlatır; 160–420 ms, `
 ## Bileşenler
 
 - **Alt menü:** cam bar (Oku, Tekrar, Kartlar, Ayarlar) + yanında ayrı cam Ekle düğmesi. Parmağı barda gezdirmek de seçer. Kaydırınca küçülmez, hep görünür (MME'nin telefonunda tek simge anlaşılmadı). Seçim modunda yerini "Vazgeç / Sil" barı alır. Silince 6 saniye "Geri al" çıkar; onay sorulmaz.
-- **Oku:** kaldığın yer (kenardan kenara kapak; yarım yazı yoksa sıradaki okunmamış) → bekleyen tekrar (turuncu) → Kütüphanem / Keşfet → okunacaklar → Bitenler (yana kayan kapaklar, "Tümü" ile liste). Yazılar da basılı tutunca silinir.
-- **Yazı satırı (Kütüphanem, Keşfet):** yazı duvarı olmasın. Solda her zaman görsel (`libCover`: fotoğraf → tweet fotoğrafı → yazarın resmi → sitenin renginde baş harf), köşesinde seviye; başlık en çok 2 satır (Keşfet 3); altında tek satır: kaynak, süre, kart sayısı. Özet, zor kelime sayısı, baktığın kelime sayısı yazılmaz. Tweet'te başlık tweet'in kendisi, altında yazar.
+- **Oku (MME'nin seçimi, 6. tur "Gruplu"):** Kütüphanem / Keşfet → tek kutu: kapaklı "kaldığın yer" (208 px; fotoğraf, yoksa sitenin tonunda baş harf; yarım yazı yoksa sıradaki okunmamış) ve altında "Tekrar bekleyen" → tek beyaz liste. Güne ya da duruma göre gruplama yok; bitenler sonda ve soluk. Basılı tutunca silinir.
+- **Yazı satırı (Kütüphanem, Keşfet):** görselsiz. Başlık 17/600 en çok 2 satır, altında kaynak + kart sayısı, sağda seviye ve süre. Özet, zor kelime ve baktığın kelime sayısı yazılmaz. Tweet'te başlık tweet'in kendisi, altında yazar. Ekranı kaplayan kapak, küçük resimli satır, çok renkli kapak denendi, beğenilmedi.
 - **Okuyucu:** kapak fotoğrafı en üstte, çubuk üstünde saydam. Kelime paneli, "Aa" ve İçindekiler alttan yüzer; metin üstte görünür kalır. Geri tuşu önce açık paneli kapatır (`onBack`).
 - **Kartlar:** seviye çipleri + renkli kutulu liste. **Açık kart:** tam ekran, üstü seviyenin rengi, altta "Türkçesini göster", dinle, sözlük. Kartın içindeki vurgu ve ana düğme de seviyenin renginde; telefonun üst çubuğu da.
 - **Tekrar:** tam ekran, menüsüz; üstte ilerleme ve geri al, altta düğmeler. Fotoğraf yazının ya da tweet'in; yoksa metin ortada. Bulanık hali bütün ekrana yayılır.

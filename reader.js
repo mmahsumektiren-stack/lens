@@ -421,20 +421,17 @@ async function importTextArticle(text, title = '', url = '') {
 }
 
 /* ---------- kütüphane ---------- */
-let libDoneAll = false;
-/* Her yazının bir görseli var: fotoğrafı, tweet'in fotoğrafı ya da yazarın resmi; hiçbiri yoksa sitenin renginde baş harfi.
+/* Kapak (yalnız "kaldığın yer" kutusunda): fotoğraf ya da tweet'in fotoğrafı; yoksa sitenin tonunda baş harf.
    Resim yüklenmezse kendini siler, altındaki harf görünür. */
-function libCover(a, big) {
-  const t = a.tweet, media = t?.photos?.[0];
-  const src = a.image || media || (t?.avatar || '').replace('_normal.', '_400x400.');
+function libCover(a) {
+  const t = a.tweet, src = a.image || t?.photos?.[0];
   const name = t ? t.name || t.handle || 'X' : a.kind === 'book' ? a.title : a.site || a.title || '';
   let h = 0;
   for (const c of name) h = (h * 31 + c.codePointAt(0)) % 997;
-  h = [18, 145, 180, 220, 250, 280, 320, 350][h % 8]; // çamurlu sarı-yeşil yok
-  const own = a.url || t || a.kind === 'book';
-  const ch = own ? esc((name.replace(/^(the|a) /i, '').match(/[\p{L}\p{N}]/u) || ['•'])[0].toLocaleUpperCase('en')) : icon('article', 30);
-  const soft = big && (a.kind === 'book' || (!a.image && !media)); // kitap kapağı ve küçük yazar resmi büyütülünce bulanık zemin olur
-  return `<div class="lib-gen" style="--h:${h}" aria-hidden="true">${ch}</div>` + (src ? `<img class="lib-bg${soft ? ' lib-amb' : ''}" src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : '');
+  h = [18, 155, 190, 225, 250, 280, 320, 350][h % 8]; // çamurlu sarı-yeşil yok
+  const ch = (name.replace(/^(the|a) /i, '').match(/[\p{L}\p{N}]/u) || ['•'])[0].toLocaleUpperCase('en');
+  return `<div class="lib-gen" style="--h:${h}" aria-hidden="true">${esc(ch)}</div>` // kitap kapağı büyütülünce bulanık zemin olur
+    + (src ? `<img class="lib-bg${a.kind === 'book' ? ' lib-amb' : ''}" src="${esc(src)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : '');
 }
 async function renderLibrary() {
   await loadArticles();
@@ -451,33 +448,30 @@ async function renderLibrary() {
   const title = (a) => esc(tw(a)?.text ? tw(a).text.replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim().slice(0, 220) || a.title : a.title);
   const from = (a) => a.kind === 'book' ? bookBy(a) : esc(tw(a) ? tw(a).name || '@' + tw(a).handle : a.site);
   const bar = (a) => `<div class="lib-bar"><span style="width:${Math.round((a.progress || 0) * 100)}%"></span></div>`;
-  const pic = (a) => `<div class="lib-pic${a.kind === 'book' ? ' book' : ''}">${libCover(a)}${a.diff ? `<span class="lv ${diffClass(a)}">${esc(a.diff.level)}</span>` : ''}</div>`;
-  const hits = (a) => { const n = cardHitCount(a); return n ? `<span class="hits" aria-label="${n} kartın geçiyor">${icon('cards', 14)}${n}</span>` : ''; };
-  const cls = (a) => (sel.ids.has(a.id) ? ' sel' : '');
+  const hits = (a) => { const n = cardHitCount(a); return n ? `<span class="hits" aria-label="${n} kartın geçiyor">${icon('cards', 13)}${n}</span>` : ''; };
+  const cls = (a) => (sel.ids.has(a.id) ? ' sel' : '') + (done(a) ? ' done' : '');
   const itemHTML = (a) => `
     <li class="lib-item${cls(a)}" data-open="${a.id}">
-      ${pic(a)}
       <div class="lib-txt">
         <div class="lib-title" role="button" tabindex="0">${title(a)}</div>
-        <div class="sub"><span>${from(a)}</span><span>${reading(a) ? `%${Math.round(a.progress * 100)}` : `${a.minutes} dk`}</span>${hits(a)}</div>
+        <div class="sub"><span>${from(a)}</span>${hits(a)}</div>
       </div>
+      <div class="lib-side">${a.diff ? `<span class="lv ${diffClass(a)}">${esc(a.diff.level)}</span>` : ''}<span>${done(a) ? `${icon('check', 13)}bitti` : reading(a) ? `%${Math.round(a.progress * 100)}` : `${a.minutes} dk`}</span></div>
     </li>`;
-  // büyük kart: en son okunan yarım yazı; yoksa sıradaki okunmamış yazı
+  // kapaklı kutu: en son okunan yarım yazı; yoksa sıradaki okunmamış yazı. Altında bekleyen tekrar
   const hero = list.find(reading) || list.find((a) => !done(a));
   const left = hero && (!reading(hero) ? `${hero.minutes} dk` : hero.kind === 'book' ? `%${Math.round(hero.progress * 100)}` : `${Math.max(1, Math.round(hero.minutes * (1 - hero.progress)))} dk kaldı`);
   const due = dueCards().length;
-  $('#readTop').innerHTML = (hero ? `<div class="lib-item hero${cls(hero)}" data-open="${hero.id}">${libCover(hero, true)}
+  $('#readTop').innerHTML = (hero ? `<div class="hero${cls(hero)}" data-open="${hero.id}">${libCover(hero)}
       <div class="lib-txt"><div class="lib-title" role="button" tabindex="0">${title(hero)}</div>
-      ${reading(hero) ? `<div class="sub">${from(hero)}</div><div class="lib-prog">${bar(hero)}<span>${left}</span></div>` : `<div class="sub">${from(hero)} · ${left}</div>`}</div>
+      <div class="sub"><span>${from(hero)}</span><span>${left}</span></div>${reading(hero) ? bar(hero) : ''}</div>
       ${hero.kind === 'book' && hero.image ? `<img class="lib-cover" src="${esc(hero.image)}" alt="">` : ''}</div>` : '')
-    + (due ? `<button class="due-card" id="dueCard"><span><b>${due} kelime tekrar bekliyor</b><small>Yaklaşık ${Math.max(1, Math.round(due / 4))} dakika</small></span>${icon('play', 48)}</button>` : '');
-  // bitenler listeyi doldurmaz: yana kayan kapaklar, istenirse tam liste
-  const rest = list.filter((a) => a !== hero && !done(a)), fin = list.filter(done);
-  const finHTML = fin.length ? `<li class="lib-sec"><h2>Bitenler <span class="sub">${fin.length}</span></h2>${fin.length > 3 ? `<button data-done>${libDoneAll ? 'Daralt' : 'Tümü'}</button>` : ''}</li>`
-    + (libDoneAll ? fin.map(itemHTML).join('') : `<li class="lib-shelf"><ul>${fin.slice(0, 12).map((a) => `<li class="lib-tile${cls(a)}" data-open="${a.id}">${pic(a)}<div class="lib-title" role="button" tabindex="0">${title(a)}</div></li>`).join('')}</ul></li>`) : '';
+    + (due ? `<button class="due-row" id="dueCard"><span>Tekrar bekleyen</span><b aria-label="${due} kelime">${due}</b></button>` : '');
+  // tek liste: önce okunacaklar, sonra bitenler
+  const rest = list.filter((a) => a !== hero && !done(a)).concat(list.filter(done));
   $('#libList').innerHTML = !list.length ? emptyHTML({ ico: 'article', title: 'Kütüphanen boş', text: 'Chrome’da bir sayfayı ⋮ → Paylaş → <b>Lens</b> ile gönder, yukarıdaki düğmelerle link yapıştır ya da EPUB kitap aç, istersen Keşfet’ten bir yazı seç.',
       action: actionHTML({ label: 'Keşfet’e göz at', ico: 'read', id: 'emptyDisc' }) })
-    : rest.map(itemHTML).join('') + finHTML;
+    : rest.map(itemHTML).join('');
 }
 
 /* ---------- okuyucu ---------- */
@@ -946,7 +940,6 @@ function bindReader() {
   // kütüphane
   const onLib = (e) => {
     if (e.target.closest('#dueCard')) return show('review');
-    if (e.target.closest('[data-done]')) { libDoneAll = !libDoneAll; return renderLibrary(); }
     const it = e.target.closest('[data-open]');
     if (it) openArticle(it.dataset.open, true);
   };

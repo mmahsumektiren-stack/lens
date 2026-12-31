@@ -126,7 +126,6 @@ function drawDiscList() {
       it.points ? `🔥 ${it.points} puan` : ''
     ].filter(Boolean).join(' · ');
     return `<li class="disc-item${done ? ' done' : ''}" data-link="${esc(it.link)}" data-title="${esc(it.title)}">
-      <div class="lib-pic">${libCover({ image: it.image, url: it.link, site: it.cat === 'trend' ? it.site : names[it.src] || it.site })}</div>
       <div class="disc-txt">
         <div class="disc-title" role="button" tabindex="0">${esc(it.title)}</div>
         <div class="disc-meta">${meta}${done ? ` · <b class="in-lib">${icon('check', 13)}kütüphanede</b>` : ''}</div>

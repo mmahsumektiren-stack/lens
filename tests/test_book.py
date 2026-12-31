@@ -196,8 +196,8 @@ with sync_playwright() as p:
 
     # geri → kütüphane; yeniden açınca kaldığı yerden
     pg.click('#rBack')
-    pg.wait_for_selector('#view-read:not([hidden]) .lib-pic.book img') # bitti: Bitenler rafında
-    assert 'Bitenler' in pg.inner_text('#libList')
+    pg.wait_for_selector('#view-read:not([hidden]) .lib-item.done')
+    assert 'bitti' in pg.inner_text('#libList')
     pg.screenshot(path=f'{OUT}/book-lib.png')
     pg.reload()
     pg.wait_for_selector('[data-open]')
