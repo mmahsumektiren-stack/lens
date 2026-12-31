@@ -747,20 +747,11 @@ function renderReview() {
 
 const rvTone = () => $('.rv-bar')?.classList.toggle('on', scrollY > 24); // kaydırınca üst çubuk dolu
 
-function detailHTML(c) {
-  const a = c.ai || {};
-  return `<div class="block">
-      <div class="meaning">${esc(a.meaning_tr)}</div>
-      ${a.pos ? `<div class="sub">${esc(a.pos)}</div>` : ''}
-      ${a.explanation_tr ? `<p>${esc(a.explanation_tr)}</p>` : ''}
-    </div>
-    ${a.context_tr && c.context !== c.term ? `<div class="block"><div class="sub">Gördüğün yerde:</div><p>${esc(a.context_tr)}</p></div>` : ''}
-    ${(a.key_phrases || []).length ? `<div class="block"><div class="sub">Öne çıkanlar</div>${a.key_phrases.map((k) => `<p><b>${esc(k.en)}</b> — ${esc(k.tr)}</p>`).join('')}</div>` : ''}
-    ${(a.examples || []).length ? `<div class="block"><div class="sub">Örnekler</div>${a.examples.map((x) =>
-      `<div class="ex"><div>${esc(x.en)} <button class="speak" data-speak="${esc(x.en)}" aria-label="Sesli oku">${icon('speak', 16)}</button></div><div class="tr">${esc(x.tr)}</div></div>`).join('')}</div>` : ''}
-    ${(a.synonyms || []).length ? `<div class="chips">${a.synonyms.map((s) => `<span class="chip">${esc(s)}</span>`).join('')}</div>` : ''}
+function detailHTML(c) { // tekrar ekranının cevabı: açık kartla aynı parçalar
+  return `<div class="reveal">${meaningHTML(c)}</div>
+    ${examplesHTML(c, true)}
     ${sightingsHTML(c)}
-    ${c.source ? `<a class="sub" href="${esc(c.source)}" target="_blank" rel="noopener">${c.article ? icon('article', 16) + ' ' + esc(c.article.title) + ' · ' + esc(c.article.site) : 'Kaynağa git'} ${icon('external', 14)}</a>` : c.article && !c.tweet ? `<span class="sub">${icon('book', 16)} ${esc(c.article.title)} · ${esc(c.article.site)}</span>` : ''}`;
+    ${c.source && !c.tweet ? `<a class="src-link" href="${esc(c.source)}" target="_blank" rel="noopener">${c.article ? icon('article', 14) + `<span>${esc(c.article.title)} · ${esc(c.article.site)}</span>` : '<span>Kaynağa git</span>'}${icon('external', 12)}</a>` : c.article && !c.tweet ? `<span class="src-link">${icon('book', 14)}<span>${esc(c.article.title)} · ${esc(c.article.site)}</span></span>` : ''}`;
 }
 
 // Kartlar ekranında "Türkçe anlamı göster" ile açılan kısım: yalnız anlam/açıklama (örnekler ve geçtiği yerler ayrı)
@@ -772,11 +763,11 @@ function meaningHTML(c) {
     ${(a.key_phrases || []).length ? `<div class="m-sub"><div class="sec-h"><span>Öne çıkanlar</span></div>${a.key_phrases.map((k) => `<p><b>${esc(k.en)}</b> — ${esc(k.tr)}</p>`).join('')}</div>` : ''}
     ${(a.synonyms || []).length ? `<div class="chips">${a.synonyms.map((s) => `<span class="chip">${esc(s)}</span>`).join('')}</div>` : ''}`;
 }
-function examplesHTML(c) {
+function examplesHTML(c, open = openReveal.has(c.id)) {
   const ex = c.ai?.examples || [];
   if (!ex.length) return '';
-  return `<section class="sec exs"><div class="sec-h"><span>Örnekler</span>${openReveal.has(c.id) ? '' : '<small>Türkçesi için dokun</small>'}</div>
-    <div class="cv-box">${ex.map((x, i) => { const on = openReveal.has(c.id) || openEx.has(c.id + ':' + i); return `<div class="ex2${on ? ' on' : ''}">
+  return `<section class="sec exs"><div class="sec-h"><span>Örnekler</span>${open ? '' : '<small>Türkçesi için dokun</small>'}</div>
+    <div class="cv-box">${ex.map((x, i) => { const on = open || openEx.has(c.id + ':' + i); return `<div class="ex2${on ? ' on' : ''}">
       <button class="ex-en" data-act="ex" data-id="${esc(c.id)}" data-i="${i}" aria-expanded="${on}">${esc(x.en)}</button>
       <button class="speak" data-speak="${esc(x.en)}" aria-label="Sesli oku">${icon('speak', 16)}</button>
       ${on && x.tr ? `<div class="ex-tr">${esc(x.tr)}</div>` : ''}</div>`; }).join('')}</div>
@@ -867,7 +858,7 @@ const openDicts = new Set();
 const openReveal = new Set(); // anlamı açılmış kartlar; kart kapanınca sıfırlanır (kendini yoklamak için)
 const openEx = new Set(); // Türkçesi açılmış örnekler (kartId:sıra)
 const openMore = new Set(); // tüm geçtiği yerleri gösterilen kartlar
-const LEVEL_CHIPS = [['all', 'Hepsi'], ['5', 'C1'], ['4', 'B2'], ['3', 'B1'], ['2', 'A2'], ['1', 'A1'], ['ph', 'Kalıplar']];
+const LEVEL_CHIPS = [['all', 'Hepsi'], ['5', 'C1'], ['4', 'B2'], ['3', 'B1'], ['2', 'A2'], ['1', 'A1'], ['ph', 'Kalıp']];
 const isPhrase = (c) => ['phrase', 'idiom', 'phrasal_verb'].includes(c.ai?.type) || (/\s/.test(c.term.trim()) && c.ai?.type !== 'sentence' && wordCount(c.term) < 7);
 function renderList() {
   const q = $('#search').value.trim().toLowerCase();
