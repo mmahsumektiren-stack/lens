@@ -28,7 +28,7 @@ uygulaması var: **Lens Seçim** (paylaş menüsü, sayfa getirme).
 
 ## Tasarım
 
-Görünüm kuralları `DESIGN.md`'de ("Liquid Glass": koyu, fotoğraf kenardan kenara, yalnız yüzen düğme/menü cam; Figtree; kitapta Newsreader; yerel `fonts/`). Yeni ekran/öğe ona uyar.
+Görünüm kuralları `DESIGN.md`'de ("Liquid Glass": yalnız yüzen düğme/menü cam; Figtree; kitapta Newsreader; yerel `fonts/`). Yeni ekran/öğe ona uyar.
 `tasarim/` klasörü yalnız seçim için yapılmış örnek sayfalardır; canlıya (main) alınmaz.
 
 ## Kesin ürün kararları

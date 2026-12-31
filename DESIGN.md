@@ -1,6 +1,6 @@
 # Lens tasarım dili — "Liquid Glass"
 
-İçerik (fotoğraf, kelime, cümle) kenardan kenara ve önde; düğme ve menüler onun üstünde yüzen cam. Süs ve tema yok, her gün rahat
+İçerik (fotoğraf, kelime, cümle) önde; düğme ve menüler onun üstünde yüzen cam. Süs ve tema yok, her gün rahat
 kullanılır. Yerleşim ve kart kuralları MME'nin seçimi (Aralık 2026: Vitrin + renkli seviyeli liste + renkli kart); malzeme Apple'ın
 Liquid Glass ilkelerinden (HIG → Materials, WWDC25 219 ve 356).
 
@@ -12,7 +12,7 @@ Liquid Glass ilkelerinden (HIG → Materials, WWDC25 219 ve 356).
 
 ## Cam (`.glass`, `glass.js`)
 
-- Cam **yalnız yüzen denetimlerde**: alt menü, Ekle, üst düğmeler, kart/tekrar düğmeleri, paneller, bildirim. Liste, kart gövdesi, ayar kutusu, metin asla cam değil.
+- Cam **yalnız yüzen denetimlerde**: alt menü, Ekle, üst düğmeler (sayfayla birlikte kayar), kart/tekrar düğmeleri, paneller, bildirim. Liste, kart gövdesi, ayar kutusu, metin asla cam değil.
 - Cam üstüne cam koyma; camın içindeki öğe düz dolgudur (`--surface-2`, `--bar-on`).
 - Renkli cam yalnız ekrandaki tek asıl eylemde (Göster, Türkçesini göster, İyi, açık Ekle).
 - Küçük cam (yükseklik ≤ 90) kenarında arkasını kırar (SVG yer değiştirme haritası + `backdrop-filter`, yalnız Chromium). Büyük panel kalın ve bulanık (`--thick`): üstünde yazı okunur.
@@ -26,9 +26,9 @@ Varsayılan **koyu**. Ayarlar → Görünüm: Koyu / Açık / Telefona göre (`u
 
 | Rol | Koyu | Açık | Kullanım |
 |---|---|---|---|
-| `--bg` | `#000000` | `#f4f4f7` | zemin |
+| `--bg` | `#000000` | `#ededf1` | zemin |
 | `--surface` | `#1c1c1e` | `#ffffff` | kutu, giriş |
-| `--surface-2` | `#2c2c2f` | `#e4e4ea` | düğme, çip |
+| `--surface-2` | `#2c2c2f` | `#dfdfe6` | düğme, çip |
 | `--bar` | `#1e1e21` | `#ffffff` | saydamlık azaltılınca camın dolu hali |
 | `--text` | `#ffffff` | `#0c0c0f` | metin |
 | `--muted` | `#a6a6ad` | `#5d5d66` | ikincil |
@@ -64,8 +64,9 @@ Her hareket bir şeyin nereden gelip nereye gittiğini anlatır; 160–420 ms, `
 
 ## Bileşenler
 
-- **Alt menü:** cam bar (Oku, Tekrar, Kartlar, Ayarlar) + yanında ayrı cam Ekle düğmesi. Parmağı barda gezdirmek de seçer. Oku ve Kartlar'da aşağı inerken tek düğmeye küçülür (`body.tabmin`), yukarı çıkınca ya da dokununca açılır. Seçim modunda yerini "Vazgeç / Sil" barı alır. Silince 6 saniye "Geri al" çıkar; onay sorulmaz.
-- **Oku:** kaldığın yer (kenardan kenara kapak) → bekleyen tekrar (turuncu) → Kütüphanem / Keşfet → liste. Yazılar da basılı tutunca silinir.
+- **Alt menü:** cam bar (Oku, Tekrar, Kartlar, Ayarlar) + yanında ayrı cam Ekle düğmesi. Parmağı barda gezdirmek de seçer. Kaydırınca küçülmez, hep görünür (MME'nin telefonunda tek simge anlaşılmadı). Seçim modunda yerini "Vazgeç / Sil" barı alır. Silince 6 saniye "Geri al" çıkar; onay sorulmaz.
+- **Oku (MME'nin seçimi, 6. tur "Gruplu" + ilk kapak):** kenardan kenara kapak ("kaldığın yer"; fotoğraf, yoksa sitenin renginde baş harf; yarım yazı yoksa sıradaki okunmamış) → Kütüphanem / Keşfet → tek beyaz liste. Bekleyen tekrar burada yazmaz (MME kaldırttı; alt menüdeki sayaç yeter). Güne ya da duruma göre gruplama yok; bitenler sonda ve soluk. Basılı tutunca silinir.
+- **Yazı satırı:** Kütüphanem'de solda 56 px harf kapağı (sitenin renginde baş harf; fotoğraf konmaz, MME'nin seçimi), Keşfet'te görselsiz. Başlık 17/600 en çok 2 satır, altında kaynak + kart sayısı, sağda seviye ve süre. Özet, zor kelime ve baktığın kelime sayısı yazılmaz. Tweet'te başlık tweet'in kendisi, altında yazar.
 - **Okuyucu:** kapak fotoğrafı en üstte, çubuk üstünde saydam. Kelime paneli, "Aa" ve İçindekiler alttan yüzer; metin üstte görünür kalır. Geri tuşu önce açık paneli kapatır (`onBack`).
 - **Kartlar:** seviye çipleri + renkli kutulu liste. **Açık kart:** tam ekran, üstü seviyenin rengi, altta "Türkçesini göster", dinle, sözlük. Kartın içindeki vurgu ve ana düğme de seviyenin renginde; telefonun üst çubuğu da.
 - **Tekrar:** tam ekran, menüsüz; üstte ilerleme ve geri al, altta düğmeler. Fotoğraf yazının ya da tweet'in; yoksa metin ortada. Bulanık hali bütün ekrana yayılır.

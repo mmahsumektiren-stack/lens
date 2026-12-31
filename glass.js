@@ -105,13 +105,12 @@ function initGlass() {
   bindTabBar();
 }
 
-/* Alt menü: seçili sekme bir mercek gibi kayar; parmağı barda gezdirerek de seçilir.
-   Uzun listelerde aşağı inerken bar tek düğmeye küçülür, yukarı çıkınca açılır. */
+/* Alt menü: seçili sekme bir mercek gibi kayar; parmağı barda gezdirerek de seçilir. */
 function bindTabBar() {
   const bar = $('.tab-bar'), tabs = [...bar.querySelectorAll('button')];
   let drag = null;
   const at = (x) => { const b = bar.getBoundingClientRect(); return Math.max(0, Math.min(tabs.length - 1, (x - b.left - 4) / ((b.width - 8) / tabs.length) - .5)); };
-  bar.addEventListener('pointerdown', (e) => { if (!document.body.classList.contains('tabmin')) drag = { x: e.clientX, on: false }; });
+  bar.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, on: false }; });
   bar.addEventListener('pointermove', (e) => {
     if (!drag) return;
     if (!drag.on && Math.abs(e.clientX - drag.x) < 10) return;
@@ -127,16 +126,4 @@ function bindTabBar() {
     if (i >= 0) { bar.parentNode.style.setProperty('--i', i); if (e.type === 'pointerup' && !tabs[i].classList.contains('active')) show(tabs[i].dataset.view); }
   };
   for (const t of ['pointerup', 'pointercancel']) bar.addEventListener(t, end);
-  // küçülmüşken dokunmak sayfa değiştirmez, barı açar
-  bar.addEventListener('click', (e) => { if (document.body.classList.contains('tabmin')) { e.stopPropagation(); e.preventDefault(); document.body.classList.remove('tabmin'); } }, true);
-
-  let y0 = 0;
-  addEventListener('scroll', () => {
-    const y = Math.max(0, scrollY), dy = y - y0;
-    document.body.classList.toggle('scrolled', y > 12);
-    if (Math.abs(dy) < 8) return;
-    y0 = y;
-    const end = y + innerHeight > document.documentElement.scrollHeight - 40; // sayfa sonu: menü açık kalsın
-    document.body.classList.toggle('tabmin', dy > 0 && y > 120 && !end && ['read', 'list'].includes(currentView));
-  }, { passive: true });
 }

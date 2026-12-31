@@ -108,7 +108,7 @@ def run(mode):
         pg.mouse.wheel(0, 600); pg.wait_for_timeout(1000)
         # geri → kütüphane
         pg.click('#rBack')
-        pg.wait_for_selector('#view-read:not([hidden]) .lib-item')
+        pg.wait_for_selector('#view-read:not([hidden]) [data-open]')
         assert pg.is_visible('.tabs')
         pg.screenshot(path=f'{SP}/r-{mode}-lib.png')
         # aynı link tekrar paylaşılınca kopya oluşmaz

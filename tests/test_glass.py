@@ -1,7 +1,7 @@
 import os as _os
 ROOT = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))  # repo kökü
 OUT = _os.path.join(ROOT, 'tests', 'out'); _os.makedirs(OUT, exist_ok=True)
-# Liquid Glass: cam kipi, sürükleyerek sekme seçme, kaydırınca küçülen menü, saydamlığı azalt, dar ekranda taşma
+# Liquid Glass: cam kipi, sürükleyerek sekme seçme, saydamlığı azalt, dar ekranda taşma
 import subprocess, sys, time
 from playwright.sync_api import sync_playwright
 srv=subprocess.Popen([sys.executable,'-m','http.server','8877','-d',ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1)
@@ -30,13 +30,10 @@ with sync_playwright() as p:
     assert pg.is_visible('#view-list') and pg.locator('.tab-bar.drag').count()==0
     # Ekle ayrı düğme; menüde seçili sekme kalmaz
     pg.click('.tab-add'); assert pg.is_visible('#view-add') and pg.locator('.tabs.off').count()==1
-    # uzun listede inince küçülür, dokununca sayfa değişmeden açılır
+    # uzun listede inince menü yerinde ve tam kalır
     pg.evaluate("async()=>{for(let i=0;i<20;i++)await DB.put({id:'z'+i,term:'word'+i,context:'',source:'',status:'ready',createdAt:1e12+i,srs:{due:9e15,ease:2.5,interval:0,reps:0,lapses:0},ai:{type:'word'}})}")
     pg.reload(); pg.wait_for_selector('.hero'); pg.click('.tabs [data-view=list]'); pg.wait_for_selector('[data-id=z5]')
-    pg.evaluate('scrollTo(0,300)'); pg.wait_for_timeout(700); assert pg.locator('body.tabmin').count()==1
-    assert pg.locator('.tab-bar').bounding_box()['width']<=70; pg.screenshot(path=OUT+'/glass_min.png')
-    pg.locator('.tab-bar').click(); pg.wait_for_timeout(600); assert pg.locator('body.tabmin').count()==0 and pg.is_visible('#view-list')
-    pg.evaluate('scrollTo(0,500)'); pg.wait_for_timeout(100); pg.evaluate('scrollTo(0,350)'); pg.wait_for_timeout(600); assert pg.locator('body.tabmin').count()==0
+    w=pg.locator('.tab-bar').bounding_box(); pg.evaluate('scrollTo(0,300)'); pg.wait_for_timeout(500); assert pg.locator('.tab-bar').bounding_box()==w; pg.screenshot(path=OUT+'/glass_min.png')
     # Saydamlığı azalt: dolu zemin, yenileyince de kalır
     pg.click('.tabs [data-view=settings]'); pg.locator('#solidGlass').evaluate('e=>e.click()'); assert mode()=='solid' and bf('.tab-bar')=='none'
     pg.reload(); pg.wait_for_selector('.hero'); assert mode()=='solid'; pg.screenshot(path=OUT+'/glass_solid.png')
