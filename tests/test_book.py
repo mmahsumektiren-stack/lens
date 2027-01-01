@@ -82,7 +82,7 @@ with sync_playwright() as p:
     pg.goto(f'http://localhost:{PORT}/')
     pg.evaluate("localStorage.setItem('lens.apiKey','\"K\"')")
     pg.reload()
-    pg.wait_for_selector('#bookAddBtn')
+    pg.click('.tab-add'); pg.wait_for_selector('#bookAddBtn')
     assert pg.is_visible('#bookAddBtn') and pg.is_visible('#libAddBtn')
     pg.screenshot(path=f'{OUT}/book-lib-empty.png')
 
