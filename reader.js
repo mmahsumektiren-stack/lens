@@ -644,7 +644,7 @@ function renderArticle() {
 // üst çubuk fotoğrafın üstündeyken saydam
 function readerBarTone() {
   const h = $('#readerBody .r-hero');
-  $('#view-reader').classList.toggle('scrolled', scrollY > 90);
+  $('#view-reader').classList.toggle('scrolled', scrollY > 24);
   $('#view-reader').classList.toggle('over', !!h && h.getBoundingClientRect().bottom > 90 + safeTop());
 }
 
@@ -985,12 +985,12 @@ function bindReader() {
     const h = document.documentElement.scrollHeight - innerHeight;
     const pr = h > 0 ? Math.min(1, scrollY / h) : 1;
     $('#rProgress').style.width = Math.round(pr * 100) + '%';
+    // yer hemen not edilir, depoya kısa gecikmeyle yazılır: kaydırıp hemen çıkınca kaldığın yer kaybolmasın
+    const a = rd.art;
+    a.scrollY = scrollY;
+    a.progress = Math.max(a.progress || 0, pr);
     clearTimeout(rd.saveT);
-    rd.saveT = setTimeout(() => {
-      rd.art.scrollY = scrollY;
-      rd.art.progress = Math.max(rd.art.progress || 0, pr);
-      saveArticle(rd.art);
-    }, 700);
+    rd.saveT = setTimeout(() => saveArticle(a), 700);
   }, { passive: true });
 
   // Android geri tuşu: açık kart → liste; karttan açılan yazı → aynı kart; okuyucu → kütüphane

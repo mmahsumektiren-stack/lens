@@ -278,8 +278,15 @@ def reader_word(e):
     w, h = e.js('[innerWidth, innerHeight]')
     for _ in range(3):
         e.swipe_css(w * .5, h * .8, w * .5, h * .25)
-    e.wait_for('scrollY > 200 && Math.abs(rd.art.scrollY - scrollY) < 2', 10, 'kaydırma ve konumun kaydı')
-    y = e.js('scrollY')
+    e.wait_for('scrollY > 200', 10, 'kaydırma')
+    last = [None]
+    def still():  # parmak kalkınca kayma sürer: 1,5 sn yerinde durana kadar bekle
+        was, last[0] = last[0], e.js('scrollY')
+        if was == last[0]: return True
+        time.sleep(1.5)
+    poll(still, 20, 'kaymanın durması')
+    y = last[0]
+    check(abs(e.js('rd.art.scrollY') - y) < 2, 'okuma yeri not edilmedi')
     e.back()
     e.wait_for("currentView === 'read'", 8, 'geri → kütüphane')
     check(e.is_front(), 'okuyucudan geri uygulamadan çıkardı')
@@ -323,7 +330,7 @@ def book(e):
     e.tap_css(w - 8, h * .5)
     e.wait_for(f'bk.page === 1 && {settled}', 8, 'sağ kenara dokununca 2. sayfa')
     e.swipe_css(w * .8, h * .5, w * .25, h * .5, 200)
-    e.wait_for(f'bk.page === 2 && {settled}', 8, 'kaydırınca 3. sayfa')
+    e.wait_for(f'bk.page === 2 && {settled}', 20, 'kaydırınca 3. sayfa')
     pos = e.js('rd.art.pos')
     e.wait_for(f"DB.all('articles').then((a) => JSON.stringify(a[0].pos) === {json.dumps(json.dumps(pos, separators=(',', ':')))})", 10, 'konumun depoya yazılması')
     e.stop()

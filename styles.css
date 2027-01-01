@@ -932,3 +932,5 @@ html.app body:has(#view-list:not([hidden]))::before { height: var(--safe-t); } /
 .card .rv-main > .ctx { font: 600 25px/1.34 var(--head); letter-spacing: -.018em; }
 body.reviewing .rv-bar .glass { --glass-s: 1; --glass-b: 1; }
 .srcset { padding-top: 12px; }
+/* yazının başındayken ve kitapta çubuğun altından bir şey geçmez: bulanıklık ilk satırı örtmesin */
+html.app #view-reader:not(.scrolled) .r-bar::before { opacity: 0; }

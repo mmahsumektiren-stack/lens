@@ -29,5 +29,10 @@ with sync_playwright() as p:
     q=pg.locator('.hero').bounding_box(); pg.mouse.move(q['x']+40,q['y']+40); pg.mouse.down(); pg.wait_for_timeout(600); pg.mouse.up(); pg.wait_for_timeout(150)
     assert pg.locator('.hero.sel').count()==1; pg.screenshot(path=OUT+'/lib_sel.png'); pg.click('[data-sel=del]'); pg.wait_for_timeout(300)
     assert pg.get_attribute('.hero','data-open')=='b' and ids('#libList .lib-item')=='t,f1,f2,f3,f4'
+    # kaydırıp hemen çıkınca kaldığın yer kaybolmaz
+    pg.evaluate("async()=>{const a=articles.find(x=>x.id=='b'); a.blocks=Array.from({length:40},()=>({t:'p',text:'The harbor was quiet when she finally decided to walk home again.'})); await openArticle('b')}")
+    pg.wait_for_timeout(300); pg.evaluate("scrollTo(0,700)"); pg.wait_for_timeout(60); pg.evaluate("show('read')"); pg.wait_for_timeout(900)
+    assert pg.evaluate("DB.all('articles').then(l=>l.find(a=>a.id=='b').scrollY)")==700
+    pg.evaluate("openArticle('b',true)"); pg.wait_for_timeout(300); assert pg.evaluate('scrollY')==700
     b.close()
 srv.terminate(); print('errs', errs)
