@@ -142,8 +142,27 @@ async function addLookedToCards() {
 }
 
 /* ---------- zorluk etiketi ---------- */
-const DIFF_V = 4;
+const DIFF_V = 5;
+// İngilizce olmayan yazı: kelimelerin çoğu Oxford listesinde yok ve başka bir dilin sık kelimeleri İngilizcedekilerden fazla
+const LANG_WORDS = {
+  EN: 'the of to and in is you that it for on with are this be was have not at by from we they',
+  PT: 'que não você de para uma um com isso mesmo depois ainda faz os as do da em por mais como eu se é',
+  ES: 'que de la el los las en un una por con para no es lo se del como más pero su yo',
+  FR: 'le la les des de et est un une que pour dans pas je vous nous qui sur ce avec du au',
+  DE: 'der die das und ist nicht ein eine zu den mit von für auf im ich sie es dem auch',
+  IT: 'che di il la le un una per non è con del della sono gli si come più ma anche',
+  TR: 'bir ve bu için ile da de çok ne daha gibi ama o var yok olarak kadar sonra değil mi'
+};
+function foreignLang(a) {
+  const ws = a.blocks.filter((b) => b.text && b.t !== 'cap').slice(0, 40).map((b) => b.text.replace(/https?:\/\/\S+|@\w+/g, '')).join(' ').toLowerCase().match(/\p{L}{1,}/gu) || [];
+  if (ws.length < 5) return '';
+  const score = Object.entries(LANG_WORDS).map(([k, v]) => { const set = new Set(v.split(' ')); return [k, ws.filter((w) => set.has(w)).length]; }).sort((x, y) => y[1] - x[1]);
+  const listed = ws.filter((w) => oxLookup(w)).length / ws.length;
+  return listed < .6 && score[0][0] !== 'EN' && score[0][1] >= 2 && score[0][1] > score.find(([k]) => k === 'EN')[1] ? score[0][0] : '';
+}
 function computeDifficulty(a) {
+  const lang = foreignLang(a);
+  if (lang) return { v: DIFF_V, level: '', lang, hard: 0 };
   const counts = [0, 0, 0, 0, 0, 0, 0]; // 1..5 = A1..C1, 6 = listede yok
   const hard = new Set();
   const known = knownSet();
