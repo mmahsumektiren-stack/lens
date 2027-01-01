@@ -8,7 +8,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      matrix: { v: [old, new, solid, nofx], n: [1, 2] }
+      matrix: { v: [nocss, oldjava, norim, noanim, nograd, noshadow, nofont, noradius], n: [1] }
     steps:
       - uses: actions/checkout@v5
         with: { ref: "${{ matrix.v == 'old' && 'android-uygulama' || github.ref }}" }
@@ -16,15 +16,24 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - name: Derle
         run: |
-          if [ ${{ matrix.v }} = solid ]; then sed -i "s/const solid = /const solid = true || /" glass.js; fi
-          if [ ${{ matrix.v }} = nofx ]; then sed -i "s/const solid = /const solid = true || /" glass.js; sed -i -E 's/(-webkit-)?backdrop-filter: [^;}]+;?//g; s/([ {;])filter: [^;}]+;?/\1/g; s/([ {;])mask: [^;}]+;?/\1/g' styles.css; fi
+          p() { echo "$1" >> styles.css; }
+          case ${{ matrix.v }} in
+            nocss) echo '[hidden]{display:none}' > styles.css;;
+            oldjava) sed -i -E 's/v.setPadding\(b.left, 0, b.right, kb \? k.bottom : 0\)/v.setPadding(b.left, b.top, b.right, Math.max(b.bottom, k.bottom))/' app-android/src/io/github/mmahsumektiren/lensapp/MainActivity.java; git diff --stat;;
+            norim) p '*::before,*::after{content:none!important}';;
+            noanim) p '*,*::before,*::after{animation:none!important;transition:none!important}';;
+            nograd) p '*,*::before,*::after{background-image:none!important;-webkit-mask:none!important;mask:none!important}';;
+            noshadow) p '*,*::before,*::after{box-shadow:none!important;backdrop-filter:none!important;filter:none!important}';;
+            nofont) sed -i -E 's/@font-face *\{[^}]*\}//g' styles.css;;
+            noradius) p '*,*::before,*::after{border-radius:0!important;clip-path:none!important}';;
+          esac
           LENS_DEV=1 ./app-android/build.sh > b.log 2>&1 || { tail -20 b.log; exit 1; }
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           pip install -q websocket-client
           cat > d.sh <<'S'
-          (while sleep 1; do if ! pgrep -f qemu-system >/dev/null; then echo "TESHIS: emulator oldu $(date +%T)"; free -m | head -3; sudo dmesg | tail -15; break; fi; done) &
-          timeout 330 bash app-android/tests/run_emu.sh app-android/build/lens-test.apk start tabs save_word share_text share_page reader_word back_exit rotate_dark offline 2>&1 | grep -E '^(OK|FAIL)|TESHIS' | cut -c1-200
+          (while sleep 1; do if ! pgrep -f qemu-system >/dev/null; then echo "TESHIS: emulator oldu"; pkill -f test_app.py; break; fi; done) &
+          timeout 120 bash app-android/tests/run_emu.sh app-android/build/lens-test.apk start tabs save_word 2>&1 | grep -E '^(OK|FAIL)|TESHIS' | cut -c1-200
           pgrep -f qemu-system >/dev/null && echo "TESHIS: emulator ayakta" || echo "TESHIS: emulator yok"
           free -m | head -2; exit 0
           S
