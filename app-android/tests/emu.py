@@ -121,6 +121,9 @@ class Emu:
         """Verisi silinmiş, yeni açılmış uygulama."""
         self.stop()
         self.clear()
+        # Android eski görevi en çok 1 sn sonra "remove task" ile siler ve o sırada açılmış yeni süreci de öldürür:
+        # hemen açılırsa `am start -W` hiç dönmez. Silme bitene kadar bekle.
+        time.sleep(2)
         return self.launch()
 
     def share(self, text, subject=None):
