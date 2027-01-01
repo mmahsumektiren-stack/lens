@@ -86,6 +86,7 @@ if (window.LensNative) window.lensNative = (() => {
     if (card) top = !$('#cardView .cv-bar')?.classList.contains('on') || light; // seviye renkleri hep açık
     else if (clear || (reading && $('#view-reader').classList.contains('over'))) top = false; // fotoğraf ya da kapak
     else if (currentView === 'review' && $('.rv-photo') && !$('.rv-bar')?.classList.contains('on')) top = false;
+    else if (currentView === 'review' && $('.rv-bar')) top = true;
     const key = hex + top + light;
     if (key === lastBars) return;
     lastBars = key;
@@ -115,7 +116,7 @@ if (window.LensNative) window.lensNative = (() => {
       <button id="appTile" class="ghost">Hızlı ayarlara Lens kutucuğu ekle</button>
       <p class="hint">Kutucuk, kopyaladığın metni Lens’te açar. Başka uygulamalarda metni seçince menüde, paylaşınca listede de <b>Lens</b> görünür.</p>
     </div>`;
-    $('#view-settings').append(g);
+    $('#view-settings').prepend(g);
     $('#appTile').onclick = () => { if (!N.addTile()) toast('Hızlı ayarları aç → düzenle → Lens kutucuğunu sürükle', 4000); };
     $('#appUpd').onclick = () => (update ? installUpdate() : checkUpdate(true));
   }

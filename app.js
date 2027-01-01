@@ -510,6 +510,7 @@ function show(view) {
   $('#libAddBtn').hidden = $('#bookAddBtn').hidden = view !== 'read';
   if (view !== 'reader') importSeq++; // yüklenirken çıkıldı: yazı kaydedilir ama ekranın önüne geçmez
   $('#searchBtn').hidden = view !== 'list';
+  $('#discRefresh').hidden = true;
   $('.top-acts').hidden = view !== 'read' && view !== 'list';
   if (view !== 'reader' && typeof closeSheet === 'function') { closeSheet(); stopReadAloud(); bookSavePos(); }
   if (view === 'read') { setReadPane(readReturn || 'lib'); readReturn = null; renderDiscover(); renderLibrary().then(drawDiscList); }
@@ -530,6 +531,7 @@ function setReadPane(p) {
   $('#paneDisc').hidden = p !== 'disc';
   $('#paneLibBtn').setAttribute('aria-selected', p === 'lib');
   $('#paneDiscBtn').setAttribute('aria-selected', p === 'disc');
+  $('#discRefresh').hidden = p !== 'disc'; $('#libAddBtn').hidden = $('#bookAddBtn').hidden = p === 'disc';
   if (p === 'disc') markDiscSeen();
 }
 
@@ -671,12 +673,12 @@ function pickMode(c) {
 
 // kart geçişi: yeni kart yandan gelir; "Göster"de fotoğraf küçülürken metin yukarı kayar, cevap belirir
 function reviewMotion(kind, before) {
-  const kids = [...document.querySelectorAll('#reviewArea .card > *')].filter((x) => !x.matches('.rv-foot, .rv-gap'));
+  const kids = [...document.querySelectorAll('#reviewArea :is(.rv-top, .rv-main) > *')];
   if (kind === 'show') {
     const photo = $('#reviewArea .rv-photo');
     if (photo) motion(photo, { height: '48dvh' }, { duration: 360 });
     kids.forEach((k, i) => (i < before
-      ? motion(k, { translate: photo ? '0 14dvh' : '0 24px' }, { duration: 360 })
+      ? (photo ? motion(k, { translate: '0 14dvh' }, { duration: 360 }) : 0)
       : motion(k, { opacity: 0, translate: '0 28px' }, { duration: 340, delay: 60 + Math.min(i - before, 4) * 35 })));
     return;
   }
@@ -704,7 +706,7 @@ function renderReview() {
   if (!c) {
     const next = cards.filter((x) => x.status === 'ready').sort((a, b) => a.srs.due - b.srs.due)[0];
     area.innerHTML = cards.length
-      ? emptyHTML({ ico: 'done', title: 'Şimdilik bu kadar', text: (next ? `Sıradaki kart ${esc(fmtDue(next.srs.due))}.` : 'Tekrar edecek kart yok.') +
+      ? emptyHTML({ ico: 'done', title: 'Şimdilik bu kadar', action: actionHTML({ label: 'Okumaya dön', ico: 'read', id: 'emptyRead' }), text: (next ? `Sıradaki kart ${esc(fmtDue(next.srs.due))}.` : 'Tekrar edecek kart yok.') +
           (pending ? ` ${pending} kart AI’dan bekliyor${settings.apiKey ? '' : ' (API anahtarı yok)'}.` : '') })
       : emptyHTML({ ico: 'cards', title: 'Henüz kart yok', text: 'X’te ya da tarayıcıda bir metni seç → Paylaş → <b>Lens</b>. Kaydettiğin kelimeler burada tekrar için sıraya girer.',
           action: actionHTML({ label: 'Metin ekle', ico: 'plus', id: 'emptyAdd' }) });
@@ -713,36 +715,29 @@ function renderReview() {
 
   const a = c.ai || {};
   const wholeTweet = c.tweet && normalizeText(c.term) === normalizeText(c.tweet.text);
-  const kind = `<div class="mode">${oxCardText(oxOfCard(c)) || esc(typeLabel(a.type))}</div>`; // terimin altında: Oxford satırı, listede yoksa türü
-  const front = c.tweet
-    ? `${reviewState.mode === 'cloze' ? '<div class="mode">Boşluğu doldur</div>' : ''}
-       ${reviewState.mode === 'card' && !wholeTweet ? `<div class="term${termClass(c.term)}" style="--n:${longestWord(c.term)}"><div>${esc(c.term)}${a.ipa ? `<span class="ipa">${esc(a.ipa)}</span>` : ''}</div>
-         <button class="speak" data-speak="${esc(c.term)}" aria-label="Sesli oku">${icon('speak', 18)}</button></div>${kind}` : ''}
-       ${tweetHTML(c.tweet, highlight(c.tweet.text, c.term, reviewState.mode === 'cloze'))}
-       ${reviewState.mode === 'cloze' ? `<div class="sub">İpucu: ${esc(a.meaning_tr)}</div>` : ''}
-       ${wholeTweet ? `<button class="speak with-label" data-speak="${esc(c.term)}">${icon('speak', 18)}<span>Dinle</span></button>` : ''}`
-    : reviewState.mode === 'cloze'
-    ? `<div class="mode">Boşluğu doldur</div>
-       <div class="ctx">${highlight(c.context, c.term, true)}</div>
-       <div class="sub">İpucu: ${esc(a.meaning_tr)}</div>`
-    : `<div class="term${termClass(c.term)}" style="--n:${longestWord(c.term)}"><div>${esc(c.term)}${a.ipa ? `<span class="ipa">${esc(a.ipa)}</span>` : ''}</div>
-         <button class="speak" data-speak="${esc(c.term)}" aria-label="Sesli oku">${icon('speak', 18)}</button></div>${kind}
-       ${c.context && c.context !== c.term ? `<div class="ctx">${highlight(c.context, c.term)}</div>` : ''}`;
-
-  const back = reviewState.revealed ? `
-    ${reviewState.mode === 'cloze' ? `<div class="term${termClass(c.term)}" style="--n:${longestWord(c.term)}"><div>${esc(c.term)}${a.ipa ? `<span class="ipa">${esc(a.ipa)}</span>` : ''}</div>
-      <button class="speak" data-speak="${esc(c.context)}" aria-label="Sesli oku">${icon('speak', 18)}</button></div>` : ''}
-    ${detailHTML(c)}
-    <div class="rv-foot"><div class="grades glass">
+  const kind = `<div class="mode">${oxCardText(oxOfCard(c)) || (isPhrase(c) ? esc(typeLabel(a.type)) : '')}</div>`; // terimin altında: Oxford satırı, listede yoksa türü
+  const cloze = reviewState.mode === 'cloze', open = reviewState.revealed;
+  const termHTML = (say) => `<div class="term${termClass(c.term)}" style="--n:${longestWord(c.term)}"><div>${esc(c.term)}${a.ipa ? `<span class="ipa">${esc(a.ipa)}</span>` : ''}</div>
+      <button class="speak" data-speak="${esc(say)}" aria-label="Sesli oku">${icon('speak', 20)}</button></div>${kind}`;
+  // üstte sorulan şey (kelime ya da "Boşluğu doldur" + ipucu), gövdede cümle ve cevap
+  const head = cloze && !open ? `<div class="rv-ask">Boşluğu doldur</div><div class="mode">İpucu: ${esc(a.meaning_tr)}</div>`
+    : wholeTweet ? `<div class="rv-ask">Ne demek?</div>` : termHTML(cloze ? c.context : c.term);
+  const text = c.tweet
+    ? tweetHTML(c.tweet, highlight(c.tweet.text, c.term, cloze && !open)) + (wholeTweet ? `<button class="speak with-label" data-speak="${esc(c.term)}">${icon('speak', 18)}<span>Dinle</span></button>` : '')
+    : cloze || (c.context && c.context !== c.term) ? `<div class="ctx">${highlight(c.context, c.term, cloze && !open)}</div>` : '';
+  const foot = open ? `<div class="rv-foot"><div class="grades glass">
       ${['Bilmedim', 'Zor', 'İyi', 'Kolay'].map((l, g) => `<button class="g${g}" data-grade="${g}">${l}<small>${SRS.label(c.srs, g)}</small></button>`).join('')}
     </div></div>` : `<div class="rv-foot"><button id="revealBtn" class="primary block-btn glass">Göster</button></div>`;
 
   const photo = cardPhoto(c), total = reviewState.done + due.length;
+  // üst bölüm açık kartla aynı: seviyenin renginde kelime, altında beyaza yakın gövde (fotoğraf varsa fotoğraf kalır)
+  const ox = oxOfCard(c), lvl = ox ? ox.rows[0].level : isPhrase(c) ? 'P' : 0;
+  document.body.style.setProperty('--rv', `var(--lv${lvl === 'P' ? 'p' : lvl})`);
   area.innerHTML = `${photo ? `<div class="rv-amb"><img src="${esc(photo)}" alt="" referrerpolicy="no-referrer"></div><div class="rv-photo${reviewState.revealed ? ' small' : ''}"><img src="${esc(photo)}" alt="" referrerpolicy="no-referrer" onerror="document.querySelector('#reviewArea .card').classList.remove('photo'); document.querySelector('.rv-amb')?.remove(); this.parentNode.remove()"></div>` : ''}
     <div class="rv-bar"><button class="icon-btn glass" id="rvClose" aria-label="Tekrarı kapat">${icon('close', 24)}</button>
       <div class="rv-prog"><span style="width:${Math.round(reviewState.done / total * 100)}%"></span></div><span>${reviewState.done + 1} / ${total}</span>
       ${reviewState.last ? `<button class="icon-btn glass" id="rvUndo" aria-label="Son notu geri al">${icon('review', 21)}</button>` : ''}</div>
-    <div class="card${photo ? ' photo' : ''}${reviewState.revealed ? ' open' : ''}">${front}<div class="rv-gap"></div>${back}</div>`;
+    <div class="card${photo ? ' photo' : ''}${reviewState.revealed ? ' open' : ''}" data-l="${lvl}"><header class="rv-top">${head}</header><div class="rv-main">${text}${open ? detailHTML(c) : ""}</div><div class="rv-gap"></div>${foot}</div>`;
   window.scrollTo(0, 0);
   rvTone();
   if (settings.autoSpeak && !reviewState.revealed && reviewState.mode === 'card') speak(c.term);
@@ -884,7 +879,7 @@ function renderList() {
     const meta = [oxCardText(ox, true), c.status !== 'ready' ? '<span class="tag-pending">AI bekliyor</span>' : c.ai.basic ? '<span class="tag-pending">temel</span>' : ''].filter(Boolean).join(' · ');
     return `<li class="item${sel.ids.has(c.id) ? ' sel' : ''}" data-id="${c.id}">
       <button class="head" data-toggle="${c.id}">
-        <span class="lvt ${level ? 'L' + level : isPhrase(c) ? 'LP' : 'none'}">${level ? LEVELS[level] : isPhrase(c) ? icon('phrase', 22) : c.ai?.type === 'sentence' ? icon('article', 21) : '<i></i>'}</span>
+        <span class="lvt ${level ? 'L' + level : isPhrase(c) ? 'LP' : 'none'}">${level ? LEVELS[level] : isPhrase(c) ? '<em>Kalıp</em>' : c.ai?.type === 'sentence' ? icon('article', 21) : 'Aa'}</span>
         <span><span class="t">${esc(c.term)}</span><span class="m">${meta}</span></span>
       </button>
     </li>`;
@@ -904,7 +899,7 @@ function renderCard() {
   const ox = oxOfCard(c), n = c.term.length, shown = openReveal.has(c.id), dict = openDicts.has(c.id);
   box.className = 'cv L' + (ox ? ox.rows[0].level : isPhrase(c) ? 'P' : 0) + (c.tweet && normalizeText(c.term) === normalizeText(c.tweet.text) ? ' whole' : '');
   box.innerHTML = `
-    <div class="cv-bar"><button class="icon-btn glass" id="cvBack" aria-label="Kartlara dön">${icon('back', 24)}</button></div>
+    <div class="cv-bar"><button class="icon-btn glass" id="cvBack" aria-label="Kartlara dön">${icon('back', 24)}</button><b class="cv-mini">${esc(c.term)}</b></div>
     <header class="cv-top"><span class="cv-date">${esc(fmtAdded(c.createdAt))}</span>
       <h1 style="--n:${longestWord(c.term)}"${n > 60 ? ' class="x"' : n > 22 ? ' class="s"' : n > 10 ? ' class="m"' : ''}>${esc(c.term)}</h1>
       <div class="cv-ox">${oxCardText(ox)}</div>
@@ -1063,6 +1058,7 @@ function bind() {
   // boş ekranlardaki "Metin ekle"
   document.addEventListener('click', (e) => {
     if (e.target.closest('#emptyAdd')) show('add');
+    if (e.target.closest('#emptyRead')) show('read');
     if (e.target.closest('#emptyDisc')) setReadPane('disc');
   });
   $('#addText').addEventListener('change', () => {
@@ -1098,7 +1094,7 @@ function bind() {
     const sp = e.target.closest('[data-speak]');
     if (sp) return speak(sp.dataset.speak);
     if (e.target.closest('#revealBtn')) {
-      const n = document.querySelectorAll('#reviewArea .card > *:not(.rv-foot):not(.rv-gap)').length;
+      const n = document.querySelectorAll('#reviewArea :is(.rv-top, .rv-main) > *').length;
       reviewState.revealed = true;
       renderReview();
       reviewMotion('show', n);
