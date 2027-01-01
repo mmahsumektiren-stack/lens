@@ -21,8 +21,8 @@ with sync_playwright() as p:
     assert pg.get_attribute('.hero','data-open')=='a' and '5 dk' in pg.inner_text('.hero')
     ids=lambda s: pg.eval_on_selector_all(s,'e=>e.map(x=>x.dataset.open).join()')
     assert ids('#libList .lib-item')=='b,t,f1,f2,f3,f4' and ids('.lib-item.done')=='f1,f2,f3,f4'
-    # listede görsel yok; kapak fotoğrafı açılmazsa altındaki harf görünür
-    assert pg.locator('#libList img').count()==0 and pg.locator('.hero img').count()==0 and pg.inner_text('.hero .lib-gen')=='G'
+    # listede görsel yok; kapak fotoğrafı açılmazsa düz renk kalır
+    assert pg.locator('#libList img').count()==0 and pg.locator('.hero img').count()==0 and pg.locator('.hero.ph').count()==0
     # tweet: kırpılmış başlık değil asıl metin, altında yazarın adı
     t=pg.inner_text('[data-open=t]'); assert 'how much they matter.' in t and 't.co' not in t and 'Ann' in t, t
     # kapak kutusu da basılı tutunca seçilir; silince sıradaki yazı kapağa geçer

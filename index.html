@@ -17,15 +17,13 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=65">
+  <link rel="stylesheet" href="styles.css?v=66">
 </head>
 <body>
   <header class="top">
     <h1 id="title">Oku</h1>
     <span id="netBadge" class="badge" hidden>Çevrimdışı</span>
-    <div class="top-acts glass"><label id="bookAddBtn" class="top-act"><span data-icon="book" data-size="23"></span><span class="vh">Kitap ekle</span><input id="bookFile" type="file" accept=".epub,application/epub+zip" hidden></label>
-    <button id="libAddBtn" class="top-act" aria-label="Link ekle"><span data-icon="link" data-size="23"></span></button>
-    <button id="searchBtn" class="top-act" aria-label="Kartlarda ara" aria-expanded="false" hidden><span data-icon="search" data-size="23"></span></button></div>
+    <div class="top-acts glass"><button id="searchBtn" class="top-act" aria-label="Kartlarda ara" aria-expanded="false" hidden><span data-icon="search" data-size="23"></span></button></div>
   </header>
 
   <div id="clipBanner" class="clipbanner" hidden>
@@ -61,6 +59,14 @@
       <div id="diag" class="diag" hidden></div>
       <button id="saveBtn" class="primary block-btn">Kaydet</button>
       <button id="toReaderBtn" class="ghost block-btn" hidden><span data-icon="read" data-size="18"></span>Uzun metin: okuyucuda yazı olarak aç</button>
+      <div id="addOpen" class="tools">
+        <button id="libAddBtn" class="tool"><span data-icon="link" data-size="18"></span>Link aç</button>
+        <label id="bookAddBtn" class="tool"><span data-icon="book" data-size="18"></span>Kitap aç (EPUB)<input id="bookFile" type="file" accept=".epub,application/epub+zip" hidden></label>
+      </div>
+      <div class="lib-add">
+        <input id="libUrl" type="url" inputmode="url" placeholder="Haber ya da yazı linki yapıştır…">
+        <button id="libGo" class="primary">Getir</button>
+      </div>
     </section>
 
     <!-- OKU (kütüphane) -->
@@ -73,10 +79,6 @@
         <button role="tab" id="paneDiscBtn" data-pane="disc" aria-selected="false">Keşfet<span id="discNew" class="new-n" hidden></span></button>
       </div>
       <div id="paneLib" class="pane">
-        <div class="lib-add">
-          <input id="libUrl" type="url" inputmode="url" placeholder="Haber ya da yazı linki yapıştır…">
-          <button id="libGo" class="primary">Getir</button>
-        </div>
         <ul id="libList" class="lib"></ul>
         <p class="hint">Silmek için basılı tut.</p>
       </div>
@@ -209,16 +211,16 @@
 
   <div id="toast" class="toast glass" role="status" aria-live="polite" hidden></div>
 
-  <script src="icons.js?v=65"></script>
-  <script src="readability.js?v=65"></script>
-  <script src="page-extract.js?v=65"></script>
-  <script src="reader.js?v=65"></script>
-  <script src="sources.js?v=65"></script>
-  <script src="reader-extras.js?v=65"></script>
-  <script src="book.js?v=65"></script>
-  <script src="discover.js?v=65"></script>
-  <script src="backup.js?v=65"></script>
-  <script src="glass.js?v=65"></script>
-  <script src="app.js?v=65"></script>
+  <script src="icons.js?v=66"></script>
+  <script src="readability.js?v=66"></script>
+  <script src="page-extract.js?v=66"></script>
+  <script src="reader.js?v=66"></script>
+  <script src="sources.js?v=66"></script>
+  <script src="reader-extras.js?v=66"></script>
+  <script src="book.js?v=66"></script>
+  <script src="discover.js?v=66"></script>
+  <script src="backup.js?v=66"></script>
+  <script src="glass.js?v=66"></script>
+  <script src="app.js?v=66"></script>
 </body>
 </html>
