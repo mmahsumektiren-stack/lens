@@ -505,9 +505,8 @@ function show(view) {
   });
   $('#title').textContent = TITLES[view];
   document.body.classList.toggle('reading', view === 'reader');
-  $('#libAddBtn').hidden = $('#bookAddBtn').hidden = view !== 'read';
   $('#searchBtn').hidden = view !== 'list';
-  $('.top-acts').hidden = view !== 'read' && view !== 'list';
+  $('.top-acts').hidden = view !== 'list';
   if (view !== 'reader' && typeof closeSheet === 'function') { closeSheet(); stopReadAloud(); bookSavePos(); }
   if (view === 'read') { setReadPane(readReturn || 'lib'); readReturn = null; renderDiscover(); renderLibrary().then(drawDiscList); }
   if (view === 'review') { reviewState.done = 0; reviewState.last = null; renderReview(); if (reviewState.card) onBack('review', () => show('read')); if (!articles.length) loadArticles().then(() => { if (articles.length && currentView === 'review' && !reviewState.revealed) renderReview(); }); } // yazılar: kartın fotoğrafı için
@@ -558,6 +557,8 @@ function renderTokens() {
   box.hidden = editing;
   box.innerHTML = editing ? '' : addState.tweet ? tweetHTML(addState.tweet, body) : `<div class="plainpost">${body}</div>`;
   $('#addText').hidden = !editing;
+  $('#addOpen').hidden = hasWords; // link ve kitap yalnız kutu boşken
+  if (hasWords) $('.lib-add').classList.remove('open');
   $('#editTextBtn').hidden = editing;
   $('#clearSelBtn').hidden = !addState.selected.size;
   $('#addHint').textContent = editing

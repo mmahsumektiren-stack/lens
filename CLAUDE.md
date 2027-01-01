@@ -67,7 +67,7 @@ Görünüm kuralları `DESIGN.md`'de ("Liquid Glass": yalnız yüzen düğme/men
 ## Ertelenenler ("sonra konuşalım" — kendiliğinden başlama)
 
 Tekrar ekranı + ilerleme görünümü (cevap uzunsa not düğmeleri ekran altında kalıyor) · otomatik yedek (Drive/dosya) ·
-ev Wi-Fi'ında *.workers.dev engeli · ücretli Gemini anahtarı · Oku'daki link kutusunu "+ Link" düğmesine çevirmek ·
+ev Wi-Fi'ında *.workers.dev engeli · ücretli Gemini anahtarı ·
 Keşfet akışını saatlik yapmak · pano/seçim kartlarına kaynak bağlantısı.
 
 ## Mimari

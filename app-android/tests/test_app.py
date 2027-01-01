@@ -310,6 +310,7 @@ def book(e):
     make_epub(path)
     e.rm_downloads('lens-kitap')
     e.push(path, 'lens-kitap.epub')
+    tab(e, 'add')
     e.tap('#bookAddBtn')
     e.pick_document('lens-kitap.epub')
     e.wait_for("currentView === 'reader' && rd.art?.kind === 'book' && document.querySelectorAll('#bkPages .w').length > 100 && bk.n >= 4", 30, 'kitabın açılması')
