@@ -3,7 +3,7 @@ name: Lens Android uygulaması
 # android-uygulama dalı: test paketini ve asıl paketi derler, emülatörde dener; hepsi geçerse yayımlar.
 on:
   push:
-    branches: [android-uygulama] # claude/**: yalnız dener, yayımlamaz
+    branches: [android-uygulama, 'claude/**'] # claude/**: yalnız dener, yayımlamaz
     paths-ignore: ['**.md']
   workflow_dispatch:
 
@@ -64,6 +64,8 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
+          # swiftshader_indirect yeni görünümü çizerken emülatörün kendisini çökertiyordu (Android 15); öbür yazılım çizicisi sağlam
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash app-android/tests/run_emu.sh out/test/lens-test.apk
       - uses: actions/upload-artifact@v5
         if: always()
