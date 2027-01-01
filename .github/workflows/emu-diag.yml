@@ -8,7 +8,7 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      matrix: { v: [rim, rimshadow], n: [1, 2], api: [34, 35] }
+      matrix: { v: [none, rim], n: [1, 2], gpu: [swangle_indirect, guest] }
     steps:
       - uses: actions/checkout@v5
         with: { ref: "${{ matrix.v == 'old' && 'android-uygulama' || github.ref }}" }
@@ -32,4 +32,4 @@ jobs:
           free -m | head -2; exit 0
           S
       - uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: "${{ matrix.api }}", target: google_apis, arch: x86_64, profile: pixel_6, disable-animations: true, script: bash d.sh }
+        with: { api-level: 35, emulator-options: "-no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim", target: google_apis, arch: x86_64, profile: pixel_6, disable-animations: true, script: bash d.sh }
