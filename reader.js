@@ -498,9 +498,9 @@ async function renderLibrary() {
     <li class="lib-item${cls(a)}" data-open="${a.id}">
       <div class="lib-pic">${libCover({ ...a, image: '', tweet: tw(a) && { ...tw(a), photos: [] } })}</div><div class="lib-txt">
         <div class="lib-title" role="button" tabindex="0">${title(a)}</div>
-        <div class="sub"><span>${from(a)}</span><span class="lib-when">${done(a) ? `${icon('check', 13)}bitti` : reading(a) ? `%${Math.round(a.progress * 100)}` : `${a.minutes} dk`}</span>${hits(a)}</div>
+        <div class="sub"><span>${from(a)}</span>${hits(a)}</div>
       </div>
-      <div class="lib-side">${a.diff ? `<span class="lv ${diffClass(a)}">${esc(a.diff.level)}</span>` : ''}</div>
+      <div class="lib-side">${a.diff ? `<span class="lv ${diffClass(a)}">${esc(a.diff.level)}</span>` : ''}<span>${done(a) ? `${icon('check', 13)}bitti` : reading(a) ? `%${Math.round(a.progress * 100)}` : `${a.minutes} dk`}</span></div>
     </li>`;
   // kapaklı kutu: en son okunan yarım yazı; yoksa sıradaki okunmamış yazı
   const hero = list.find(reading) || list.find((a) => !done(a));

@@ -13,6 +13,7 @@ Liquid Glass ilkelerinden (HIG → Materials, WWDC25 219 ve 356).
 ## Cam (`.glass`, `glass.js`)
 
 - Cam **yalnız yüzen denetimlerde**: alt menü, Ekle, üst düğmeler (sayfayla birlikte kayar), kart/tekrar düğmeleri, paneller, bildirim. Liste, kart gövdesi, ayar kutusu, metin asla cam değil.
+- Menü ve alttaki düğmelerin camı %84-86 dolu: arkasından geçen yazı okunmaz; alt ve üst kenarda içerik erir, kesilmez.
 - Cam üstüne cam koyma; camın içindeki öğe düz dolgudur (`--surface-2`, `--bar-on`).
 - Renkli cam yalnız ekrandaki tek asıl eylemde (Göster, Türkçesini göster, İyi, açık Ekle).
 - Küçük cam (yükseklik ≤ 90) kenarında arkasını kırar (SVG yer değiştirme haritası + `backdrop-filter`, yalnız Chromium). Büyük panel kalın ve bulanık (`--thick`): üstünde yazı okunur.
@@ -69,8 +70,11 @@ Her hareket bir şeyin nereden gelip nereye gittiğini anlatır; 160–420 ms, `
 - **Yazı satırı:** Kütüphanem'de solda 56 px harf kapağı (sitenin renginde baş harf; fotoğraf konmaz, MME'nin seçimi), Keşfet'te görselsiz. Başlık 17/600 en çok 2 satır, altında kaynak + kart sayısı, sağda seviye ve süre. Özet, zor kelime ve baktığın kelime sayısı yazılmaz. Tweet'te başlık tweet'in kendisi, altında yazar.
 - **Tekrar:** cevap, açık kartla aynı parçalardan kurulur (`meaningHTML`, `examplesHTML`, `sightingsHTML`; beyaz kutular). Açık temada fotoğrafın bulanık zemini soluk kalır.
 - **Okuyucu:** kapak fotoğrafı en üstte, çubuk üstünde saydam. Kelime paneli, "Aa" ve İçindekiler alttan yüzer; metin üstte görünür kalır. Geri tuşu önce açık paneli kapatır (`onBack`).
-- **Kartlar (MME'nin seçimi):** seviye çipleri (yedisi de ekrana sığar, sonuncusu "Kalıp"; kaydırınca üstte sabit kalır), altında tek beyaz zeminde liste: 56 px seviye kutusu, kelime 26/700, altında Oxford satırı, araya ince çizgi. Listede eklenme tarihi, kart sayısı ve "gördüğün yerler" sayısı yazmaz; tarih açık kartta. Kayıt başına çerçeve, satırda dinleme düğmesi ve seviye renginde satır denendi, beğenilmedi. **Açık kart:** tam ekran, üstü seviyenin rengi, altta "Türkçesini göster", dinle, sözlük. Oxford'da olmayan kelime pembe (`--lv0` #ff9fbe, MME'nin seçimi; gri, gümüş, pembe-mor ve mercan beğenilmedi). Asıl cümle 25/600, "Başka yerlerde" ve "Örnekler" beyaz kutularda 16 px; tarih yalnız sağ üstte; "Kartı sil" kırmızı değil. Kartın içindeki vurgu ve ana düğme de seviyenin renginde; telefonun üst çubuğu da.
-- **Tekrar:** tam ekran, menüsüz; üstte ilerleme ve geri al, altta düğmeler. Fotoğraf yazının ya da tweet'in; yoksa metin ortada. Bulanık hali bütün ekrana yayılır.
+- **Kartlar (MME'nin seçimi):** seviye çipleri (yedisi de ekrana sığar, sonuncusu "Kalıp"; kaydırınca üstte sabit kalır), altında tek beyaz zeminde liste: 56 px seviye kutusu (kalıpta "Kalıp", Oxford'da olmayan kelimede "Aa"; simge yok), kelime 26/700, altında Oxford satırı, araya ince çizgi. Listede eklenme tarihi, kart sayısı ve "gördüğün yerler" sayısı yazmaz; tarih açık kartta. Kayıt başına çerçeve, satırda dinleme düğmesi ve seviye renginde satır denendi, beğenilmedi. **Açık kart:** tam ekran, üstü seviyenin rengi, altta "Türkçesini göster", dinle, sözlük. Oxford'da olmayan kelime pembe (`--lv0` #ff9fbe, MME'nin seçimi; gri, gümüş, pembe-mor ve mercan beğenilmedi). Kaydırınca kelime üst çubukta kalır (`.cv-mini`). Asıl cümle 25/600, "Başka yerlerde" ve "Örnekler" beyaz kutularda 16 px; tarih yalnız sağ üstte; "Kartı sil" kırmızı değil. Kartın içindeki vurgu ve ana düğme de seviyenin renginde; telefonun üst çubuğu da.
+- **Tekrar (MME'nin seçimi):** açık kartla aynı kuruluş, ama hep **turuncu** (seviye renginde değil): üstte kelime ve Oxford satırı, yuvarlak gövdede cümle ve cevap (`.rv-top`, `.rv-main`). Cevap açılınca kelime yerinden oynamaz. Tam ekran, menüsüz; üstte ilerleme ve geri al, altta düğmeler. Yazının ya da tweet'in fotoğrafı varsa turuncu bölüm yerine fotoğraf.
+- **Ayarlar:** eylemler gri düğme değil, oklu satır; yazı kutusu zemin renginde. Sıra: Uygulama (güncelleme), Görünüm, Kaydetme, Keşfet, Yapay zekâ, Yedek, Bağlantılar.
+- **Ekle:** yazı yokken ana düğme "Yapıştır", yazı gelince "Kaydet".
+- **Bildirim:** menü genişliğinde, ters renkte dolu zemin.
 - **İkon:** icons.js tek çizgi seti; emoji yalnız içerikte.
 
 ## Dokunma ve hareket (Emil Kowalski skill'i)

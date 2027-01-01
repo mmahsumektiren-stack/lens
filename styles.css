@@ -873,26 +873,6 @@ html.app body::before { height: calc(var(--safe-t) + 18px); background: linear-g
 #levelBar::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 14px; background: linear-gradient(var(--bg), transparent); opacity: 0; pointer-events: none; }
 #levelBar { overflow: visible; }
 
-/* Oku: Kütüphanem / Keşfet hep aynı yerde; kapak onun arkasından başlar, liste kapağın üstüne binen yuvarlak gövde */
-#view-read { gap: 14px; }
-.seg-tabs { z-index: 2; margin-top: 0; }
-#view-read:has(#readTop:not([hidden]) .hero) .seg-tabs { background: rgba(0,0,0,.28); }
-#view-read:has(#readTop:not([hidden]) .hero) .seg-tabs::before { background: #fff; box-shadow: none; }
-#view-read:has(#readTop:not([hidden]) .hero) .seg-tabs button { color: #fff; }
-#view-read:has(#readTop:not([hidden]) .hero) .seg-tabs button[aria-selected="true"] { color: #0c0c0f; }
-.hero { margin: calc(-140px - var(--safe-t)) -16px 0; padding: 24px 22px 56px; min-height: calc(min(46dvh, 400px) + var(--safe-t)); mask: none; }
-.hero::before { background: linear-gradient(to bottom, rgba(0,0,0,.24), rgba(0,0,0,0) 40%, rgba(0,0,0,.34)); }
-.hero:has(> .lib-bg)::before { background: linear-gradient(to bottom, rgba(0,0,0,.44), rgba(0,0,0,.12) 34%, rgba(0,0,0,.2) 48%, rgba(0,0,0,.74)); }
-.hero > .lib-gen { place-items: end; padding: 0; font-size: 380px; line-height: .74; color: rgba(255,255,255,.13); text-indent: 0; }
-.hero > .lib-gen { background: radial-gradient(110% 90% at 12% 0, oklch(.66 .16 var(--h)), transparent 66%), linear-gradient(160deg, oklch(.54 .17 var(--h)), oklch(.38 .13 calc(var(--h) + 22))); }
-.hero ~ * { position: relative; }
-#paneLib:not([hidden]) { position: relative; z-index: 1; }
-#readTop:has(.hero) + #paneLib { margin: -44px -16px 0; padding: 20px 16px 0; border-radius: 32px 32px 0 0; background: var(--bg); }
-.lib-txt .sub { gap: 0; } .lib-txt .sub > .lib-when { display: inline-flex; align-items: center; gap: 3px; white-space: pre; } .lib-when::before { content: '· '; margin-left: 5px; } .lib-txt .hits { margin-left: 12px; }
-.lib-gen { text-shadow: none; }
-.discover { gap: 14px; } #discAge { text-align: center; padding: 6px 0; } #discAge:empty { display: none; }
-#paneDisc .lib-pic { width: 44px; height: 44px; } #paneDisc .lib-pic > .lib-gen { border-radius: 14px; font-size: 20px; } #paneDisc .disc-item { align-items: flex-start; } #paneDisc .lib-pic { margin-top: 2px; }
-
 /* Kartlar: kutuda simge yerine okunur yazı */
 .lvt em { font-style: normal; font-size: 14px; letter-spacing: -.01em; } .lvt.none { font-size: 21px; letter-spacing: -.04em; }
 .item.sel .head { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
@@ -907,10 +887,9 @@ html.app body::before { height: calc(var(--safe-t) + 18px); background: linear-g
 /* Tekrar: açık kartla aynı kuruluş; soru ve cevapta kelime yerinden oynamaz */
 .card.photo :is(.rv-top, .rv-main) { display: contents; }
 .rv-ask { font: 800 34px/1.1 var(--head); letter-spacing: -.028em; }
-.card:not(.photo) { --accent: var(--rv); --accent-text: var(--rv); margin: calc(-74px - var(--safe-t)) -16px 0; padding: 0; gap: 0; min-height: 100dvh; }
+.card:not(.photo) { margin: calc(-74px - var(--safe-t)) -16px 0; padding: 0; gap: 0; min-height: 100dvh; }
 .card:not(.photo)::before, .card:not(.photo) > .rv-gap { display: none; }
-:root[data-ui="light"] .card:not(.photo) { --accent-text: color-mix(in srgb, var(--rv) 46%, #17191c); } :root[data-ui="light"] .card[data-l="5"]:not(.photo) { --accent-text: #9a4208; } :root[data-ui="light"] .card[data-l="0"]:not(.photo) { --accent-text: #a3295a; } :root[data-ui="light"] .card[data-l="P"]:not(.photo) { --accent-text: #755800; }
-.card:not(.photo) .rv-top { position: sticky; top: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; min-height: calc(268px + var(--safe-t)); padding: calc(84px + var(--safe-t)) 22px 64px; color: var(--lv-ink); background: radial-gradient(130% 110% at 15% -10%, color-mix(in srgb, var(--rv) 52%, #fff), transparent 60%), radial-gradient(120% 90% at 100% 110%, color-mix(in srgb, var(--rv) 78%, #a01850), transparent 62%), var(--rv); }
+.card:not(.photo) .rv-top { position: sticky; top: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; min-height: calc(268px + var(--safe-t)); padding: calc(84px + var(--safe-t)) 22px 64px; color: var(--lv-ink); background: radial-gradient(130% 110% at 15% -10%, color-mix(in srgb, var(--accent) 52%, #fff), transparent 60%), radial-gradient(120% 90% at 100% 110%, color-mix(in srgb, var(--accent) 78%, #a01850), transparent 62%), var(--accent); }
 .card:not(.photo) .rv-top :is(.mode, .ipa) { color: inherit; font-size: 17px; font-weight: 600; margin: 0; } .rv-top .mode:empty { display: none; }
 .card:not(.photo) .rv-top .term { align-items: center; } .card:not(.photo) .rv-top .speak { background: rgba(255,255,255,.34); color: inherit; }
 .card:not(.photo) .rv-main { flex: 1; position: relative; z-index: 1; margin-top: -40px; padding: 30px 22px 40px; border-radius: 40px 40px 0 0; background: var(--bg); display: flex; flex-direction: column; gap: 26px; }
@@ -943,8 +922,8 @@ body.reviewing:not(:has(.rv-photo)) .rv-bar:not(.on) { --text: var(--lv-ink); co
 .sh-actions { align-items: start; } .sh-actions .ghost { padding: 8px 8px; }
 /* okuyucu: yazının başındayken site adı iki kez yazmaz */
 .r-site { transition: opacity .2s; } #view-reader:not(.book):not(.scrolled) .r-site { opacity: 0; }
-.lib-txt .sub { min-width: 0; } .lib-txt { overflow: hidden; }
-#levelBar { z-index: 9; } @supports (animation-timeline: scroll()) { #levelBar::after { animation: bar-fade linear both; animation-timeline: scroll(root); animation-range: 50px 80px; } } @keyframes bar-fade { to { opacity: 1; } }
+html.app body:has(#view-list:not([hidden]))::before { height: var(--safe-t); } /* seviye düğmeleri oraya yapışır */
+@supports (animation-timeline: scroll()) { #levelBar::after { animation: bar-fade linear both; animation-timeline: scroll(root); animation-range: 50px 80px; } } @keyframes bar-fade { to { opacity: 1; } }
 .selbar::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 88%, transparent) 46%, var(--bg)); }
 .card .rv-main > .ctx { font: 600 25px/1.34 var(--head); letter-spacing: -.018em; }
 body.reviewing .rv-bar .glass { --glass-s: 1; --glass-b: 1; }

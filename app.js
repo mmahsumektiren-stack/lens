@@ -510,7 +510,6 @@ function show(view) {
   $('#libAddBtn').hidden = $('#bookAddBtn').hidden = view !== 'read';
   if (view !== 'reader') importSeq++; // yüklenirken çıkıldı: yazı kaydedilir ama ekranın önüne geçmez
   $('#searchBtn').hidden = view !== 'list';
-  $('#discRefresh').hidden = true;
   $('.top-acts').hidden = view !== 'read' && view !== 'list';
   if (view !== 'reader' && typeof closeSheet === 'function') { closeSheet(); stopReadAloud(); bookSavePos(); }
   if (view === 'read') { setReadPane(readReturn || 'lib'); readReturn = null; renderDiscover(); renderLibrary().then(drawDiscList); }
@@ -531,7 +530,6 @@ function setReadPane(p) {
   $('#paneDisc').hidden = p !== 'disc';
   $('#paneLibBtn').setAttribute('aria-selected', p === 'lib');
   $('#paneDiscBtn').setAttribute('aria-selected', p === 'disc');
-  $('#discRefresh').hidden = p !== 'disc'; $('#libAddBtn').hidden = $('#bookAddBtn').hidden = p === 'disc';
   if (p === 'disc') markDiscSeen();
 }
 
@@ -730,14 +728,12 @@ function renderReview() {
     </div></div>` : `<div class="rv-foot"><button id="revealBtn" class="primary block-btn glass">Göster</button></div>`;
 
   const photo = cardPhoto(c), total = reviewState.done + due.length;
-  // üst bölüm açık kartla aynı: seviyenin renginde kelime, altında beyaza yakın gövde (fotoğraf varsa fotoğraf kalır)
-  const ox = oxOfCard(c), lvl = ox ? ox.rows[0].level : isPhrase(c) ? 'P' : 0;
-  document.body.style.setProperty('--rv', `var(--lv${lvl === 'P' ? 'p' : lvl})`);
+  // üst bölüm açık kartın kuruluşunda ama hep turuncu (MME'nin seçimi); fotoğraf varsa fotoğraf kalır
   area.innerHTML = `${photo ? `<div class="rv-amb"><img src="${esc(photo)}" alt="" referrerpolicy="no-referrer"></div><div class="rv-photo${reviewState.revealed ? ' small' : ''}"><img src="${esc(photo)}" alt="" referrerpolicy="no-referrer" onerror="document.querySelector('#reviewArea .card').classList.remove('photo'); document.querySelector('.rv-amb')?.remove(); this.parentNode.remove()"></div>` : ''}
     <div class="rv-bar"><button class="icon-btn glass" id="rvClose" aria-label="Tekrarı kapat">${icon('close', 24)}</button>
       <div class="rv-prog"><span style="width:${Math.round(reviewState.done / total * 100)}%"></span></div><span>${reviewState.done + 1} / ${total}</span>
       ${reviewState.last ? `<button class="icon-btn glass" id="rvUndo" aria-label="Son notu geri al">${icon('review', 21)}</button>` : ''}</div>
-    <div class="card${photo ? ' photo' : ''}${reviewState.revealed ? ' open' : ''}" data-l="${lvl}"><header class="rv-top">${head}</header><div class="rv-main">${text}${open ? detailHTML(c) : ""}</div><div class="rv-gap"></div>${foot}</div>`;
+    <div class="card${photo ? ' photo' : ''}${reviewState.revealed ? ' open' : ''}"><header class="rv-top">${head}</header><div class="rv-main">${text}${open ? detailHTML(c) : ""}</div><div class="rv-gap"></div>${foot}</div>`;
   window.scrollTo(0, 0);
   rvTone();
   if (settings.autoSpeak && !reviewState.revealed && reviewState.mode === 'card') speak(c.term);

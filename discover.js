@@ -4,7 +4,7 @@
 
 const FEED_URL = 'https://raw.githubusercontent.com/mmahsumektiren-stack/lens/feed/feed.json';
 const DISC_TABS = [
-  ['all', 'Tümü'], ['trend', 'Gündem'], ['tech', 'Teknoloji'], ['world', 'Dünya'],
+  ['all', 'Tümü'], ['trend', '🔥 Gündemde'], ['tech', 'Teknoloji'], ['world', 'Dünya'],
   ['ent', 'Magazin'], ['blogs', 'Bloglar'], ['read', 'Okuma']
 ];
 const CAT_NAMES = Object.fromEntries(DISC_TABS);
@@ -119,16 +119,16 @@ function drawDiscList() {
   const names = Object.fromEntries((data.sources || []).map((s) => [s.id, s.name]));
   const have = new Set(articles.map((a) => a.url));
   const items = discItems();
-  $('#discAge').textContent = data.generated ? 'Güncellendi: ' + timeAgo(data.generated) : '';
+  $('#discAge').textContent = data.generated ? 'güncellendi: ' + timeAgo(data.generated) : '';
   list.innerHTML = items.length ? items.slice(0, disc.shown).map((it) => {
     const done = have.has(normUrl(it.link));
     const meta = [
       it.cat === 'trend' ? esc(it.site) + ` <span class="via">· ${esc(names[it.src] || '')}</span>` : esc(names[it.src] || it.site),
       timeAgo(it.date),
-      it.points ? `${it.points} puan` : ''
+      it.points ? `🔥 ${it.points} puan` : ''
     ].filter(Boolean).join(' · ');
     return `<li class="disc-item${done ? ' done' : ''}" data-link="${esc(it.link)}" data-title="${esc(it.title)}">
-      <div class="lib-pic">${libCover({ site: it.cat === 'trend' ? it.site : names[it.src] || it.site })}</div><div class="disc-txt">
+      <div class="disc-txt">
         <div class="disc-title" role="button" tabindex="0">${esc(it.title)}</div>
         <div class="disc-meta">${meta}${done ? ` · <b class="in-lib">${icon('check', 13)}kütüphanede</b>` : ''}</div>
       </div>

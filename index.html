@@ -25,7 +25,6 @@
     <span id="netBadge" class="badge" hidden>Çevrimdışı</span>
     <div class="top-acts glass"><label id="bookAddBtn" class="top-act"><span data-icon="book" data-size="23"></span><span class="vh">Kitap ekle</span><input id="bookFile" type="file" accept=".epub,application/epub+zip" hidden></label>
     <button id="libAddBtn" class="top-act" aria-label="Link ekle"><span data-icon="link" data-size="23"></span></button>
-    <button id="discRefresh" class="top-act" aria-label="Yenile" hidden><span data-icon="refresh" data-size="22"></span></button>
     <button id="searchBtn" class="top-act" aria-label="Kartlarda ara" aria-expanded="false" hidden><span data-icon="search" data-size="23"></span></button></div>
   </header>
 
@@ -66,13 +65,13 @@
 
     <!-- OKU (kütüphane) -->
     <section id="view-read" class="view">
+      <!-- kaldığın yer (yalnız Kütüphanem'de) -->
+      <div id="readTop"></div>
       <!-- Oku her açılışta Kütüphanem ile başlar; Keşfet ayrı sekmede, yeni yazı sayısıyla -->
       <div class="seg-tabs" role="tablist" aria-label="Oku">
         <button role="tab" id="paneLibBtn" data-pane="lib" aria-selected="true">Kütüphanem</button>
         <button role="tab" id="paneDiscBtn" data-pane="disc" aria-selected="false">Keşfet<span id="discNew" class="new-n" hidden></span></button>
       </div>
-      <!-- kaldığın yer (yalnız Kütüphanem'de) -->
-      <div id="readTop"></div>
       <div id="paneLib" class="pane">
         <div class="lib-add">
           <input id="libUrl" type="url" inputmode="url" placeholder="Haber ya da yazı linki yapıştır…">
@@ -82,10 +81,10 @@
         <p class="hint">Silmek için basılı tut.</p>
       </div>
       <section id="paneDisc" class="pane discover" hidden>
+        <div class="sec-head"><span id="discAge" class="sub"></span><button id="discRefresh" class="icon-btn" aria-label="Yenile"><span data-icon="refresh"></span></button></div>
         <div id="discTabs" class="chipbar"></div>
         <ul id="discList" class="disc"></ul>
         <button id="discMore" class="ghost" hidden>Daha fazla</button>
-        <span id="discAge" class="sub"></span>
       </section>
     </section>
 
