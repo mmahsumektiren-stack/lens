@@ -234,7 +234,7 @@ async function parseEpub(file) {
     words += w;
     return out;
   });
-  chs.forEach((c, i) => { if (!c.title) c.title = i === 0 ? title : `Bölüm ${i + 1}`; if (c.title.length > 80) c.title = c.title.slice(0, 77) + '…'; });
+  chs.forEach((c, i) => { if (!c.title) c.title = i === 0 ? title : `Chapter ${i + 1}`; if (c.title.length > 80) c.title = c.title.slice(0, 77) + '…'; });
   let start = 0;
   if (startRef) { const k = chs.findIndex((c) => c.path === startRef); if (k > 0) start = k; }
 
@@ -266,26 +266,26 @@ async function parseEpub(file) {
 async function importBook(file) {
   if (!file) return;
   if (!/\.epub$/i.test(file.name) && file.type !== 'application/epub+zip') {
-    return toast(/\.(mobi|azw3?|kfx|pdf)$/i.test(file.name) ? 'Yalnız EPUB kitaplar açılabiliyor (MOBI/AZW/PDF değil)' : 'Bu bir EPUB dosyası değil', 4500);
+    return toast(/\.(mobi|azw3?|kfx|pdf)$/i.test(file.name) ? 'Only EPUB books can be opened (not MOBI/AZW/PDF)' : 'This isn’t an EPUB file', 4500);
   }
-  toast('Kitap hazırlanıyor…', 20000);
+  toast('Preparing the book…', 20000);
   let b;
   try { b = await parseEpub(file); } catch (e) {
     console.warn('epub', e);
-    return toast({ drm: 'Bu kitap kopya korumalı (DRM); açılamıyor', empty: 'Kitapta okunacak metin bulunamadı' }[e.kind] || 'Kitap açılamadı: EPUB dosyası okunamadı', 5000);
+    return toast({ drm: 'This book is copy-protected (DRM) and can’t be opened', empty: 'No readable text found in the book' }[e.kind] || 'Couldn’t open the book: the EPUB file is unreadable', 5000);
   }
   await loadArticles();
   const key = 'book:' + (b.title + '|' + b.author).toLowerCase();
   const ex = articles.find((x) => x.kind === 'book' && x.key === key);
-  if (ex) { toast('Bu kitap zaten kütüphanende'); return openArticle(ex.id); }
+  if (ex) { toast('This book is already in your library'); return openArticle(ex.id); }
   const art = {
-    id: uid(), kind: 'book', key, url: '', title: b.title, author: b.author, site: b.author || 'Kitap', byline: '', published: '',
+    id: uid(), kind: 'book', key, url: '', title: b.title, author: b.author, site: b.author || 'Book', byline: '', published: '',
     image: b.cover, blocks: b.blocks, chapters: b.chapters, words: b.words, minutes: Math.max(1, Math.round(b.words / 200)),
     pos: { ch: b.start }, createdAt: now(), progress: 0, trans: {}, via: 'kitap', layout: null
   };
-  try { await saveArticle(art); } catch (e) { return toast('Kitap kaydedilemedi: telefonda yer kalmamış olabilir', 5000); }
+  try { await saveArticle(art); } catch (e) { return toast('Couldn’t save the book: the phone may be out of space', 5000); }
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
-  toast('Kitap kütüphanene eklendi');
+  toast('Book added to your library');
   return openArticle(art.id);
 }
 
@@ -323,17 +323,17 @@ function bookRender(anchor) {
     if (bl.t === 'img') { parts.push(`<img class="r-img bk-img" data-block="${b}" src="${esc(bl.src)}" alt="">`); continue; }
     const tag = { h: 'h2', li: 'li', q: 'blockquote', cap: 'p', p: 'p' }[bl.t] || 'p';
     const first = b === ch.b0 || (b === ch.b0 + 1 && a.blocks[ch.b0].t === 'img');
-    const tr = a.trans?.[b] && a.showTr?.[b] ? `<div class="r-tr" data-trof="${b}"><span class="r-tr-l">Türkçe</span>${esc(a.trans[b])}</div>` : '';
+    const tr = a.trans?.[b] && a.showTr?.[b] ? `<div class="r-tr" data-trof="${b}"><span class="r-tr-l">Turkish</span>${esc(a.trans[b])}</div>` : '';
     parts.push(`<${tag} class="rb rb-${bl.t}${bl.t === 'h' && first ? ' bk-chh' : ''}" data-block="${b}">${textHTML(bl.text, b)}</${tag}>${tr}`);
   }
   const next = a.chapters[bk.ch + 1];
   $('#readerBody').innerHTML = `
     <div class="bk-vp" id="bkVp"><div class="bk-pages r-text" id="bkPages" lang="en">${parts.join('')}
       <section class="bk-end">
-        <div class="bk-end-h">${next ? 'Bölüm sonu' : 'Kitabın sonu'}</div>
+        <div class="bk-end-h">${next ? 'End of chapter' : 'End of book'}</div>
         <section class="r-sum r-ph" id="rPh"${phrasesHTML(a) ? '' : ' hidden'}>${phrasesHTML(a)}</section>
         <section class="r-sum" id="rSum">${endSummaryHTML(a)}</section>
-        ${next ? `<button class="primary bk-next" id="bkNext"><span>Sonraki bölüm</span><small>${esc(next.title)}</small></button>` : ''}
+        ${next ? `<button class="primary bk-next" id="bkNext"><span>Next chapter</span><small>${esc(next.title)}</small></button>` : ''}
       </section></div></div>
     <div class="bk-foot"><span class="bk-chname">${esc(ch.title)}</span><span id="bkPg"></span></div>`;
   bookLayout(anchor);
@@ -418,7 +418,7 @@ function bookFoot() {
   const left = bk.n - bk.page - 1;
   const ch = a.chapters[bk.ch];
   const mins = Math.round((ch.w * left) / bk.n / 180);
-  if ($('#bkPg')) $('#bkPg').textContent = `${bk.page + 1} / ${bk.n}` + (left > 0 && mins > 0 ? ` · bölümde ${mins} dk` : '');
+  if ($('#bkPg')) $('#bkPg').textContent = `${bk.page + 1} / ${bk.n}` + (left > 0 && mins > 0 ? ` · ${mins} min left in chapter` : '');
   $('#rProgress').style.width = Math.round(bookFrac() * 100) + '%';
 }
 function bookSavePos() {
@@ -475,20 +475,20 @@ function bookLift() {
 /* ----- içindekiler ----- */
 function bookTocHTML() {
   const a = rd.art;
-  return `${panelHead('İçindekiler', `<span class="sub">%${Math.round(bookFrac() * 100)} okundu</span>`)}
-    <ol class="bk-toc-l">${a.chapters.map((c, i) => `<li><button data-ch="${i}" class="${i === bk.ch ? 'on' : ''}"><span>${esc(c.title)}</span><small>${Math.max(1, Math.round(c.w / 180))} dk</small></button></li>`).join('')}</ol>`;
+  return `${panelHead('Contents', `<span class="sub">${Math.round(bookFrac() * 100)}% read</span>`)}
+    <ol class="bk-toc-l">${a.chapters.map((c, i) => `<li><button data-ch="${i}" class="${i === bk.ch ? 'on' : ''}"><span>${esc(c.title)}</span><small>${Math.max(1, Math.round(c.w / 180))} min</small></button></li>`).join('')}</ol>`;
 }
 function bookPrefsHTML(sizes) {
   return `
-    <div class="pref"><span>Yazı</span><div class="seg">${[['serif', 'Kitap'], ['sans', 'Sade']].map(([k, l]) => `<button data-bfont="${k}" class="${bookPrefs.font === k ? 'on' : ''}"${k === 'serif' ? ' style="font-family:var(--serif)"' : ''}>${l}</button>`).join('')}</div></div>
-    <div class="pref"><span>Boyut</span><div class="seg">${sizes.map((s) => `<button data-size="${s}" class="${readPrefs.size === s ? 'on' : ''}" style="font-size:${Math.round(s * 0.75)}px">A</button>`).join('')}</div></div>
-    <div class="pref"><span>Satır aralığı</span><div class="seg">${[[1.45, 'Dar'], [1.6, 'Normal'], [1.8, 'Geniş']].map(([k, l]) => `<button data-blh="${k}" class="${bookPrefs.lh === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-    <div class="pref"><span>Hizalama</span><div class="seg">${[['justify', 'İki yana'], ['left', 'Sola']].map(([k, l]) => `<button data-balign="${k}" class="${bookPrefs.align === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-    <div class="pref"><span>Tema</span><div class="seg">
-      ${[['auto', 'Oto'], ['light', 'Açık'], ['sepia', 'Sepya'], ['dark', 'Koyu']].map(([k, l]) => `<button data-theme="${k}" class="${readPrefs.theme === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-    <div class="pref"><span>Oxford vurgusu</span><div class="seg">
-      ${[[0, 'Kapalı'], [1, 'Hepsi'], [2, 'A2+'], [3, 'B1+'], [4, 'B2+'], [5, 'C1']].map(([k, l]) => `<button data-ox="${k}" class="${readPrefs.ox === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-    <div class="legend">Sayfa çevirmek için kaydır ya da ekranın sağ/sol kenarına dokun.</div>`;
+    <div class="pref"><span>Font</span><div class="seg">${[['serif', 'Book'], ['sans', 'Plain']].map(([k, l]) => `<button data-bfont="${k}" class="${bookPrefs.font === k ? 'on' : ''}"${k === 'serif' ? ' style="font-family:var(--serif)"' : ''}>${l}</button>`).join('')}</div></div>
+    <div class="pref"><span>Size</span><div class="seg">${sizes.map((s) => `<button data-size="${s}" class="${readPrefs.size === s ? 'on' : ''}" style="font-size:${Math.round(s * 0.75)}px">A</button>`).join('')}</div></div>
+    <div class="pref"><span>Line spacing</span><div class="seg">${[[1.45, 'Tight'], [1.6, 'Normal'], [1.8, 'Wide']].map(([k, l]) => `<button data-blh="${k}" class="${bookPrefs.lh === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    <div class="pref"><span>Alignment</span><div class="seg">${[['justify', 'Justified'], ['left', 'Left']].map(([k, l]) => `<button data-balign="${k}" class="${bookPrefs.align === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    <div class="pref"><span>Theme</span><div class="seg">
+      ${[['auto', 'Auto'], ['light', 'Light'], ['sepia', 'Sepia'], ['dark', 'Dark']].map(([k, l]) => `<button data-theme="${k}" class="${readPrefs.theme === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    <div class="pref"><span>Oxford highlight</span><div class="seg">
+      ${[[0, 'Off'], [1, 'All'], [2, 'A2+'], [3, 'B1+'], [4, 'B2+'], [5, 'C1']].map(([k, l]) => `<button data-ox="${k}" class="${readPrefs.ox === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    <div class="legend">To turn the page, swipe or tap the left or right edge of the screen.</div>`;
 }
 
 /* ----- kalıplar: kitapta bölüm bölüm ----- */
@@ -517,10 +517,10 @@ async function bookPhrases(a, c) {
 function bookPhrasesHTML(a) {
   const c = bk.ch;
   if (a.phCh?.[c] !== PH_V) return phrasesTried.has(a.id + ':' + c)
-    ? (a.phErr ? `<div class="sub">Kalıplar bulunamadı: ${esc(a.phErr.replace(/^Anlam alınamadı: /, ''))}</div>` : `<div class="sub">${icon('phrase', 14)} Bu bölümdeki kalıplar aranıyor…</div>`) : '';
+    ? (a.phErr ? `<div class="sub">Couldn’t look for phrases: ${esc(a.phErr.replace(/^Couldn’t get the meaning: /, ''))}</div>` : `<div class="sub">${icon('phrase', 14)} Looking for phrases in this chapter…</div>`) : '';
   const list = (a.phrases || []).map((p, i) => [p, i]).filter(([p]) => p.ch === c);
-  if (!list.length) return wordCount(a.blocks.slice(a.chapters[c].b0, a.chapters[c].b1).map((b) => b.text || '').join(' ')) < 40 ? '' : `<div class="sub">Bu bölümde öne çıkan bir kalıp bulunamadı.</div>`;
-  return `<h3>Bu bölümdeki kalıplar (${list.length})</h3><ul class="ph-list">${list.map(([p, i]) => phraseItemHTML(p, i)).join('')}</ul>`;
+  if (!list.length) return wordCount(a.blocks.slice(a.chapters[c].b0, a.chapters[c].b1).map((b) => b.text || '').join(' ')) < 40 ? '' : `<div class="sub">No notable phrases found in this chapter.</div>`;
+  return `<h3>Phrases in this chapter (${list.length})</h3><ul class="ph-list">${list.map(([p, i]) => phraseItemHTML(p, i)).join('')}</ul>`;
 }
 
 /* ----- olaylar ----- */

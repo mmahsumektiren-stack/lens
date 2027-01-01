@@ -7,6 +7,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const DAY = 86400000;
 const now = () => Date.now();
+const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(now()) + Math.random().toString(16).slice(2));
 
 /* ---------- ortak ekran şablonları (tasarım dili) ----------
@@ -31,7 +32,7 @@ function failHTML({ title, text = '', steps = [], primary = null, secondary = []
     ${steps.length ? `<ol class="steps">${steps.map((x) => `<li>${x}</li>`).join('')}</ol>` : ''}
     <div class="fail-acts">${primary ? actionHTML(primary, 'wide') : ''}${secondary.length ? `<div class="pair">${secondary.map((x) => actionHTML(x)).join('')}</div>` : ''}</div>
     ${note ? `<p class="sub">${note}</p>` : ''}
-    ${details ? `<details class="tech"><summary>Teknik ayrıntı</summary><div>${esc(details)}</div></details>` : ''}
+    ${details ? `<details class="tech"><summary>Technical details</summary><div>${esc(details)}</div></details>` : ''}
   </div>`;
 }
 
@@ -114,10 +115,10 @@ lightMedia.addEventListener('change', applyUiTheme);
    Dış servislerin (Jina, tweet, Reddit, Gemini…) son 7 gündeki başarı/hata durumu.
    Ayarlar → Bağlantılar'da görünür: bir şey bozulunca ekran görüntüsü beklemeden neyin bozulduğu belli olur. */
 const SVC_NAMES = {
-  telefon: 'Telefonda açma (Lens Seçim)', jina: 'Jina (sayfa metni)', 'jina-html': 'Jina (sayfa HTML)',
-  reddit: 'Reddit (doğrudan)', 'reddit-telefon': 'Reddit (Lens Seçim)', fxtwitter: 'fxtwitter (tweet)', vxtwitter: 'vxtwitter (tweet)',
-  oembed: 'X oEmbed (tweet)', gemini: 'Gemini (AI)', mymemory: 'MyMemory (temel çeviri)', dictionary: 'Free Dictionary (temel tanım)',
-  feed: 'Keşfet akışı'
+  telefon: 'Opening on phone (Lens Seçim)', jina: 'Jina (page text)', 'jina-html': 'Jina (page HTML)',
+  reddit: 'Reddit (direct)', 'reddit-telefon': 'Reddit (Lens Seçim)', fxtwitter: 'fxtwitter (tweet)', vxtwitter: 'vxtwitter (tweet)',
+  oembed: 'X oEmbed (tweet)', gemini: 'Gemini (AI)', mymemory: 'MyMemory (basic translation)', dictionary: 'Free Dictionary (basic definition)',
+  feed: 'Discover feed'
 };
 function logSvc(name, ok, msg = '') {
   try {
@@ -139,14 +140,14 @@ function svcLogHTML() {
     .filter((r) => r.e.ok > t - 7 * DAY || r.fails.length)
     .map((r) => ({ ...r, broken: r.fails.length && r.fails[r.fails.length - 1].at > (r.e.ok || 0) ? 1 : 0 }))
     .sort((a, b) => b.broken - a.broken || b.fails.length - a.fails.length);
-  if (!rows.length) return '<div class="sub">Son 7 günde kayıt yok.</div>';
-  const ago = (x) => { const m = Math.round((t - x) / 60000); return m < 60 ? m + ' dk' : m < 1440 ? Math.round(m / 60) + ' sa' : Math.round(m / 1440) + ' gün'; };
+  if (!rows.length) return '<div class="sub">Nothing logged in the last 7 days.</div>';
+  const ago = (x) => { const m = Math.round((t - x) / 60000); return m < 60 ? m + ' min' : m < 1440 ? Math.round(m / 60) + ' hr' : plural(Math.round(m / 1440), 'day'); };
   return rows.map(({ k, e, fails }) => {
     const last = fails[fails.length - 1];
     const lastFailNewer = last && last.at > (e.ok || 0);
     const st = !fails.length ? ['ok', 'ok'] : lastFailNewer ? ['fail', 'bad'] : ['warn', 'warn'];
-    return `<div class="svc">${icon(st[0], 18, 'st-' + st[1])}<div>${esc(SVC_NAMES[k] || k)} <span class="sub">${e.ok ? 'son başarı ' + ago(e.ok) + ' önce' : 'hiç başarılı olmadı'}${fails.length ? ` · ${fails.length} hata` : ''}</span>
-      ${last ? `<div class="sub svc-err">son hata ${ago(last.at)} önce: ${esc(last.msg)}</div>` : ''}</div></div>`;
+    return `<div class="svc">${icon(st[0], 18, 'st-' + st[1])}<div>${esc(SVC_NAMES[k] || k)} <span class="sub">${e.ok ? 'last success ' + ago(e.ok) + ' ago' : 'never succeeded'}${fails.length ? ` · ${plural(fails.length, 'error')}` : ''}</span>
+      ${last ? `<div class="sub svc-err">last error ${ago(last.at)} ago: ${esc(last.msg)}</div>` : ''}</div></div>`;
   }).join('');
 }
 
@@ -180,10 +181,38 @@ const DB = {
   del(id, store = 'cards') { return this.tx('readwrite', (s) => s.delete(id), store); }
 };
 
+/* ---------- arayüz Türkçeyken kaydedilmiş yazılar ----------
+   Kart ve yazıların içine yazılmış eski arayüz metinleri (tür, kaynak adı, "Bölüm 3", "12 puan") İngilizce gösterilir.
+   Türkçe anlam, açıklama ve çevirilere dokunulmaz. */
+const POS_EN = { 'öbek fiil': 'phrasal verb', 'deyimsel fiil': 'phrasal verb', 'özel isim': 'proper noun', 'yardımcı fiil': 'auxiliary verb', isim: 'noun', ad: 'noun', fiil: 'verb', eylem: 'verb', 'sıfat': 'adjective', zarf: 'adverb',
+  zamir: 'pronoun', edat: 'preposition', 'bağlaç': 'conjunction', 'ünlem': 'interjection', 'kalıp': 'phrase', 'kalıp ifade': 'phrase', ifade: 'phrase', 'söz öbeği': 'phrase', deyim: 'idiom', 'kısaltma': 'abbreviation', argo: 'slang', 'cümle': 'sentence', 'çoğul': 'plural' };
+const posEn = (p) => String(p || '').replace(/[^,/()+·]+/g, (x) => { const t = x.trim(), en = POS_EN[t.toLocaleLowerCase('tr')]; return en ? x.replace(t, en) : x; });
+const OLD_SITES = { 'Paylaşılan metin': 'Shared text', 'Kitap': 'Book' };
+function oldCardTexts(c) {
+  if (c.ai?.basic && c.ai.explanation_tr) c.ai.explanation_tr = c.ai.explanation_tr.replace(/^İngilizce tanım: /, 'Definition: ').replace(/\(Temel kart — .*\)$/, '(Basic card. It upgrades automatically when the AI quota resets.)');
+  if (c.article) oldSource(c.article);
+  if (/alınamadı|kotası|anahtarı|ulaşılamadı/.test(c.error || '')) c.error = null;
+}
+function oldSource(a) {
+  a.site = OLD_SITES[a.site] || a.site;
+  if (a.title === 'Paylaşılan yazı') a.title = 'Shared article';
+}
+function oldArticleTexts(a) {
+  oldSource(a);
+  for (const c of a.chapters || []) c.title = String(c.title || '').replace(/^Bölüm (\d+)$/, 'Chapter $1');
+  if (!/^reddit\.com/.test(a.site || '')) return;
+  for (const b of a.blocks || []) {
+    if (b.t === 'h' && b.text === 'En iyi yorumlar') b.text = 'Top comments';
+    else if (b.t === 'cap') b.text = b.text.replace(/(-?\d+) puan\b/, (_, n) => plural(+n, 'point')).replace(/(\d+) yorum\b/, (_, n) => plural(+n, 'comment')).replace(/^Kaynak: Reddit sayfası/, 'Source: Reddit page').replace(/^Kaynak: Reddit RSS \(puanlar yok\)/, 'Source: Reddit RSS (no scores)');
+    else if (b.t === 'p') b.text = b.text.replace(/^Bu gönderi bir bağlantı paylaşıyor: /, 'This post shares a link: ');
+  }
+}
+
 let cards = [];
 async function loadCards() {
   cards = (await DB.all()) || [];
   for (const c of cards) { // eski kayıtlarda kalmış "&amp;"
+    oldCardTexts(c);
     if (c.context) c.context = unAmp(c.context);
     if (c.tweet?.text) c.tweet.text = unAmp(c.tweet.text);
     for (const x of c.sightings || []) if (x.s) x.s = unAmp(x.s);
@@ -220,9 +249,9 @@ const SRS = {
     return s;
   },
   label(srs, grade) {
-    if (grade === 0) return '10 dk';
+    if (grade === 0) return '10 min';
     const d = this.next(srs, grade).interval;
-    return d < 30 ? d + ' gün' : d < 365 ? Math.round(d / 30) + ' ay' : (d / 365).toFixed(1) + ' yıl';
+    return d < 30 ? plural(d, 'day') : d < 365 ? Math.round(d / 30) + ' mo' : (d / 365).toFixed(1) + ' yr';
   }
 };
 
@@ -242,7 +271,7 @@ Return ONLY JSON with exactly these keys:
   "type": "word" | "phrase" | "idiom" | "phrasal_verb" | "slang" | "sentence",
   "term": "the term, base form if a word (keep phrases as written)",
   "ipa": "IPA pronunciation, empty string for sentences",
-  "pos": "part of speech in Turkish (isim, fiil, sıfat, zarf, kalıp, deyim…) or empty",
+  "pos": "part of speech in English (noun, verb, adjective, adverb, phrase, idiom…) or empty",
   "meaning_tr": "short natural Turkish meaning (max 8 words)",
   "explanation_tr": "1-2 Turkish sentences: nuance, when/how it's used, register",
   "context_tr": "natural Turkish translation of the CONTEXT",
@@ -289,7 +318,7 @@ async function geminiJSON(prompt, temperature = 0.3) {
     }
     let err = {};
     try { err = (await res.json()).error || {}; } catch {}
-    logSvc('gemini', false, model + ': ' + (res.status === 429 ? 'kota doldu' : 'HTTP ' + res.status + ' ' + (err.message || '')));
+    logSvc('gemini', false, model + ': ' + (res.status === 429 ? 'quota used up' : 'HTTP ' + res.status + ' ' + (err.message || '')));
     if (res.status === 429) {
       blocked[model] = now() + parseRetryMs(err);
       soonest = Math.min(soonest, blocked[model]);
@@ -306,18 +335,18 @@ async function geminiJSON(prompt, temperature = 0.3) {
   }
   store.set('modelBlocked', blocked);
   if (soonest < Infinity) throw new GeminiError('QUOTA', 'quota', soonest);
-  throw new GeminiError(lastErr || 'Gemini yanıt vermedi', 'other');
+  throw new GeminiError(lastErr || 'Gemini didn’t respond', 'other');
 }
 function friendlyGeminiError(e) {
-  if (e.kind === 'nokey' || e.message === 'NO_KEY') return 'Ayarlar’dan Gemini anahtarı ekle.';
-  if (e.kind === 'badkey') return 'Gemini anahtarı geçersiz görünüyor, Ayarlar’dan kontrol et.';
+  if (e.kind === 'nokey' || e.message === 'NO_KEY') return 'Add a Gemini key in Settings.';
+  if (e.kind === 'badkey') return 'The Gemini key looks invalid. Check it in Settings.';
   if (e.kind === 'quota') {
     const ms = Math.max(0, e.until - now());
     const h = Math.floor(ms / 3600e3), m = Math.ceil((ms % 3600e3) / 60e3);
-    return `Günlük ücretsiz Gemini kotası doldu (tüm modellerde). Yaklaşık ${h ? h + ' sa ' : ''}${m} dk sonra yenilenir.`;
+    return `The free daily Gemini quota is used up (all models). It resets in about ${h ? h + ' hr ' : ''}${m} min.`;
   }
-  if (!navigator.onLine || /failed to fetch|networkerror|load failed/i.test(e.message || '')) return 'İnternete ulaşılamadı. Bağlantını kontrol et.';
-  return 'Anlam alınamadı: ' + String(e.message || '').slice(0, 140);
+  if (!navigator.onLine || /failed to fetch|networkerror|load failed/i.test(e.message || '')) return 'Can’t reach the internet. Check your connection.';
+  return 'Couldn’t get the meaning: ' + String(e.message || '').slice(0, 140);
 }
 
 // Aynı terim + cümle için tekrar istek atma (kota dostu)
@@ -335,7 +364,7 @@ async function askGemini(term, context) {
   const hit = aiCacheGet(k);
   if (hit) return hit;
   const json = await geminiJSON(buildPrompt(term, context));
-  if (!json.meaning_tr) throw new Error('Boş yanıt');
+  if (!json.meaning_tr) throw new Error('Empty response');
   aiCacheSet(k, json);
   return json;
 }
@@ -343,13 +372,12 @@ async function askGemini(term, context) {
 /* ---------- Gemini kotası dolunca: temel kart ----------
    Türkçe anlam MyMemory'den (ücretsiz çeviri), İngilizce tanım/telaffuz/tür Free Dictionary'den.
    Kart hemen tekrar edilebilir; kota açılınca kendiliğinden tam AI kartına yükseltilir (ai.basic). */
-const POS_TR = { noun: 'isim', verb: 'fiil', adjective: 'sıfat', adverb: 'zarf', pronoun: 'zamir', preposition: 'edat', conjunction: 'bağlaç', interjection: 'ünlem' };
 async function freeTranslate(text) {
   const r = await fetchWithTimeout('https://api.mymemory.translated.net/get?langpair=en|tr&q=' + encodeURIComponent(text.slice(0, 450)), {}, 10000);
-  if (!r.ok) { logSvc('mymemory', false, 'HTTP ' + r.status); throw new Error('çeviri HTTP ' + r.status); }
+  if (!r.ok) { logSvc('mymemory', false, 'HTTP ' + r.status); throw new Error('translation HTTP ' + r.status); }
   const j = await r.json();
   const t = String(j.responseData?.translatedText || '').trim();
-  if (!t || j.responseStatus !== 200 || /MYMEMORY WARNING|INVALID|QUERY LENGTH/i.test(t)) { logSvc('mymemory', false, t.slice(0, 80) || 'boş'); throw new Error('çeviri kotası/hata'); }
+  if (!t || j.responseStatus !== 200 || /MYMEMORY WARNING|INVALID|QUERY LENGTH/i.test(t)) { logSvc('mymemory', false, t.slice(0, 80) || 'empty'); throw new Error('translation quota/error'); }
   logSvc('mymemory', true);
   return t;
 }
@@ -363,7 +391,7 @@ async function freeDefine(word) {
   const d = m?.definitions?.[0];
   return {
     ipa: e.phonetic || e.phonetics?.find((p) => p.text)?.text || '',
-    pos: POS_TR[m?.partOfSpeech] || m?.partOfSpeech || '',
+    pos: m?.partOfSpeech || '',
     def: d?.definition || '',
     example: d?.example || '',
     synonyms: (m?.synonyms || []).slice(0, 3)
@@ -377,7 +405,7 @@ async function basicAI(term, context) {
     single ? freeDefine(lemma).catch(() => null) : Promise.resolve(null),
     context && context !== term && context.length < 450 ? freeTranslate(context).catch(() => '') : Promise.resolve('')
   ]);
-  if (!mean && !def) throw new Error('temel kaynaklara ulaşılamadı');
+  if (!mean && !def) throw new Error('couldn’t reach the basic sources');
   return {
     basic: true,
     type: single ? 'word' : term.split(/\s+/).length > 6 ? 'sentence' : 'phrase',
@@ -385,7 +413,7 @@ async function basicAI(term, context) {
     ipa: def?.ipa || '',
     pos: def?.pos || '',
     meaning_tr: mean || '—',
-    explanation_tr: (def?.def ? 'İngilizce tanım: ' + def.def + ' ' : '') + '(Temel kart — AI kotası açılınca otomatik zenginleşir.)',
+    explanation_tr: (def?.def ? 'Definition: ' + def.def + ' ' : '') + '(Basic card. It upgrades automatically when the AI quota resets.)',
     context_tr: ctx,
     examples: def?.example ? [{ en: def.example, tr: '' }] : [],
     synonyms: def?.synonyms || [],
@@ -490,7 +518,7 @@ function speak(text) {
 
 /* ---------- görünümler ---------- */
 let currentView = 'read';
-const TITLES = { review: 'Tekrar', read: 'Oku', add: 'Ekle', list: 'Kartlar', settings: 'Ayarlar', reader: '' };
+const TITLES = { review: 'Review', read: 'Read', add: 'Add', list: 'Cards', settings: 'Settings', reader: '' };
 function show(view) {
   currentView = view;
   endSelect();
@@ -566,10 +594,10 @@ function renderTokens() {
   $('#clearSelBtn').hidden = !addState.selected.size;
   $('#addHint').textContent = editing
     ? ''
-    : 'Öğrenmek istediğin kelimeye dokun. Kalıp için ilk ve son kelimesine dokun.';
+    : 'Tap the word you want to learn. For a phrase, tap its first and last words.';
   const tgt = $('#targetPreview');
   if (addState.selected.size) { tgt.textContent = currentTarget(); tgt.classList.remove('all'); }
-  else { tgt.textContent = hasWords ? `Tüm metin · ${wordCount(text)} kelime` : ''; tgt.classList.add('all'); }
+  else { tgt.textContent = hasWords ? `Whole text · ${plural(wordCount(text), 'word')}` : ''; tgt.classList.add('all'); }
   // seçilen kelimenin Oxford bilgisi, kart listesindeki kutuyla aynı
   const ox = addState.selected.size ? oxOfCard({ term: currentTarget() }) : null;
   $('.target').hidden = !hasWords;
@@ -578,7 +606,7 @@ function renderTokens() {
   $('#targetLv').textContent = ox ? LEVELS[ox.rows[0].level] : '';
   $('#targetOx').innerHTML = oxCardText(ox, true);
   $('#saveBtn').classList.toggle('dim', !hasWords);
-  $('#saveBtn').textContent = addState.selected.size || !hasWords ? 'Kaydet' : 'Tüm metni kaydet';
+  $('#saveBtn').textContent = addState.selected.size || !hasWords ? 'Save' : 'Save whole text';
   $('#toReaderBtn').hidden = !!addState.tweet || wordCount(text) < 60;
 }
 function currentTarget() {
@@ -593,8 +621,8 @@ function currentTarget() {
 function tweetDate(ts) {
   if (!ts) return '';
   const d = new Date(ts);
-  return d.toLocaleString('tr-TR', { hour: '2-digit', minute: '2-digit' }) + ' · ' +
-    d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: '2-digit' });
+  return d.toLocaleString('en-GB', { hour: '2-digit', minute: '2-digit' }) + ' · ' +
+    d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' });
 }
 function tweetHTML(t, bodyHTML) {
   const initial = esc((t.name || t.handle || '?').trim()[0] || '?');
@@ -610,13 +638,13 @@ function tweetHTML(t, bodyHTML) {
     </header>
     <div class="tw-text">${bodyHTML}</div>
     ${photos.length ? `<div class="tw-media n${photos.length}">${photos.map((u) => `<img src="${esc(u)}" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">`).join('')}</div>` : ''}
-    <footer class="tw-foot"><span class="tw-when">${esc(tweetDate(t.date))}</span>${t.url ? `<i class="tw-dot"> · </i><a href="${esc(t.url)}" target="_blank" rel="noopener">X'te aç ${icon('external', 14)}</a>` : ''}</footer>
+    <footer class="tw-foot"><span class="tw-when">${esc(tweetDate(t.date))}</span>${t.url ? `<i class="tw-dot"> · </i><a href="${esc(t.url)}" target="_blank" rel="noopener">Open on X ${icon('external', 14)}</a>` : ''}</footer>
   </article>`;
 }
 
 async function onSave() {
   const text = $('#addText').value.trim();
-  if (!text) return toast('Önce bir metin ekle');
+  if (!text) return toast('Add some text first');
   const term = currentTarget();
   const context = sentenceAround(cleanShared(text), term);
   const dup = cards.find((c) => c.term.toLowerCase() === term.toLowerCase());
@@ -624,7 +652,7 @@ async function onSave() {
     dup.srs.due = Math.min(dup.srs.due, now()); // tekrar karşılaştın → öne al
     dup.seen = (dup.seen || 1) + 1;
     await saveCard(dup);
-    toast('Zaten vardı, tekrara öne alındı');
+    toast('Already in your cards. Moved up for review');
   } else {
     const card = {
       id: uid(), term, context, source: addState.source || '', tweet: addState.tweet || null,
@@ -632,7 +660,7 @@ async function onSave() {
     };
     store.set('lastClip', cleanShared(text || term)); // az önce kaydedilen metni panodan tekrar önerme
     await saveCard(card);
-    toast(settings.apiKey ? 'Kaydedildi, kart hazırlanıyor…' : 'Kaydedildi. Kart için Ayarlar’a API anahtarı ekle');
+    toast(settings.apiKey ? 'Saved. Preparing the card…' : 'Saved. Add an API key in Settings to get the card');
   }
   const wasShare = addState.fromShare;
   resetAdd();
@@ -691,7 +719,7 @@ function renderReview() {
   const due = dueCards();
   const pending = cards.filter((c) => c.status === 'pending').length;
   const learned = cards.filter((c) => c.srs.interval >= 21).length;
-  $('#reviewStats').innerHTML = `<span><b>${cards.length}</b> toplam</span><span><b>${learned}</b> oturmuş</span>`;
+  $('#reviewStats').innerHTML = `<span><b>${cards.length}</b> total</span><span><b>${learned}</b> learned</span>`;
   const area = $('#reviewArea');
 
   if (!reviewState.card || !due.includes(reviewState.card)) {
@@ -705,10 +733,10 @@ function renderReview() {
   if (!c) {
     const next = cards.filter((x) => x.status === 'ready').sort((a, b) => a.srs.due - b.srs.due)[0];
     area.innerHTML = cards.length
-      ? emptyHTML({ ico: 'done', title: 'Şimdilik bu kadar', action: actionHTML({ label: 'Okumaya dön', ico: 'read', id: 'emptyRead' }), text: (next ? `Sıradaki kart ${esc(fmtDue(next.srs.due))}.` : 'Tekrar edecek kart yok.') +
-          (pending ? ` ${pending} kart AI’dan bekliyor${settings.apiKey ? '' : ' (API anahtarı yok)'}.` : '') })
-      : emptyHTML({ ico: 'cards', title: 'Henüz kart yok', text: 'X’te ya da tarayıcıda bir metni seç → Paylaş → <b>Lens</b>. Kaydettiğin kelimeler burada tekrar için sıraya girer.',
-          action: actionHTML({ label: 'Metin ekle', ico: 'plus', id: 'emptyAdd' }) });
+      ? emptyHTML({ ico: 'done', title: 'All done for now', action: actionHTML({ label: 'Back to reading', ico: 'read', id: 'emptyRead' }), text: (next ? `Next card ${esc(fmtDue(next.srs.due))}.` : 'No cards to review.') +
+          (pending ? ` ${plural(pending, 'card')} waiting for AI${settings.apiKey ? '' : ' (no API key)'}.` : '') })
+      : emptyHTML({ ico: 'cards', title: 'No cards yet', text: 'Select text on X or in the browser → Share → <b>Lens</b>. Words you save line up here for review.',
+          action: actionHTML({ label: 'Add text', ico: 'plus', id: 'emptyAdd' }) });
     return;
   }
 
@@ -717,23 +745,23 @@ function renderReview() {
   const kind = `<div class="mode">${oxCardText(oxOfCard(c)) || (isPhrase(c) ? esc(typeLabel(a.type)) : '')}</div>`; // terimin altında: Oxford satırı, listede yoksa türü
   const cloze = reviewState.mode === 'cloze', open = reviewState.revealed;
   const termHTML = (say) => `<div class="term${termClass(c.term)}" style="--n:${longestWord(c.term)}"><div>${esc(c.term)}${a.ipa ? `<span class="ipa">${esc(a.ipa)}</span>` : ''}</div>
-      <button class="speak" data-speak="${esc(say)}" aria-label="Sesli oku">${icon('speak', 20)}</button></div>${kind}`;
+      <button class="speak" data-speak="${esc(say)}" aria-label="Read aloud">${icon('speak', 20)}</button></div>${kind}`;
   // üstte sorulan şey (kelime ya da "Boşluğu doldur" + ipucu), gövdede cümle ve cevap
-  const head = cloze && !open ? `<div class="rv-ask">Boşluğu doldur</div><div class="mode">İpucu: ${esc(a.meaning_tr)}</div>`
-    : wholeTweet ? `<div class="rv-ask">Ne demek?</div>` : termHTML(cloze ? c.context : c.term);
+  const head = cloze && !open ? `<div class="rv-ask">Fill in the blank</div><div class="mode">Hint: ${esc(a.meaning_tr)}</div>`
+    : wholeTweet ? `<div class="rv-ask">What does it mean?</div>` : termHTML(cloze ? c.context : c.term);
   const text = c.tweet
-    ? tweetHTML(c.tweet, highlight(c.tweet.text, c.term, cloze && !open)) + (wholeTweet ? `<button class="speak with-label" data-speak="${esc(c.term)}">${icon('speak', 18)}<span>Dinle</span></button>` : '')
+    ? tweetHTML(c.tweet, highlight(c.tweet.text, c.term, cloze && !open)) + (wholeTweet ? `<button class="speak with-label" data-speak="${esc(c.term)}">${icon('speak', 18)}<span>Listen</span></button>` : '')
     : cloze || (c.context && c.context !== c.term) ? `<div class="ctx">${highlight(c.context, c.term, cloze && !open)}</div>` : '';
   const foot = open ? `<div class="rv-foot"><div class="grades glass">
-      ${['Bilmedim', 'Zor', 'İyi', 'Kolay'].map((l, g) => `<button class="g${g}" data-grade="${g}">${l}<small>${SRS.label(c.srs, g)}</small></button>`).join('')}
-    </div></div>` : `<div class="rv-foot"><button id="revealBtn" class="primary block-btn glass">Göster</button></div>`;
+      ${['Again', 'Hard', 'Good', 'Easy'].map((l, g) => `<button class="g${g}" data-grade="${g}">${l}<small>${SRS.label(c.srs, g)}</small></button>`).join('')}
+    </div></div>` : `<div class="rv-foot"><button id="revealBtn" class="primary block-btn glass">Show answer</button></div>`;
 
   const photo = cardPhoto(c), total = reviewState.done + due.length;
   // üst bölüm açık kartın kuruluşunda ama hep turuncu (MME'nin seçimi); fotoğraf varsa fotoğraf kalır
   area.innerHTML = `${photo ? `<div class="rv-amb"><img src="${esc(photo)}" alt="" referrerpolicy="no-referrer"></div><div class="rv-photo${reviewState.revealed ? ' small' : ''}"><img src="${esc(photo)}" alt="" referrerpolicy="no-referrer" onerror="document.querySelector('#reviewArea .card').classList.remove('photo'); document.querySelector('.rv-amb')?.remove(); this.parentNode.remove()"></div>` : ''}
-    <div class="rv-bar"><button class="icon-btn glass" id="rvClose" aria-label="Tekrarı kapat">${icon('close', 24)}</button>
+    <div class="rv-bar"><button class="icon-btn glass" id="rvClose" aria-label="Close review">${icon('close', 24)}</button>
       <div class="rv-prog"><span style="width:${Math.round(reviewState.done / total * 100)}%"></span></div><span>${reviewState.done + 1} / ${total}</span>
-      ${reviewState.last ? `<button class="icon-btn glass" id="rvUndo" aria-label="Son notu geri al">${icon('review', 21)}</button>` : ''}</div>
+      ${reviewState.last ? `<button class="icon-btn glass" id="rvUndo" aria-label="Undo last rating">${icon('review', 21)}</button>` : ''}</div>
     <div class="card${photo ? ' photo' : ''}${reviewState.revealed ? ' open' : ''}"><header class="rv-top">${head}</header><div class="rv-main">${text}${open ? detailHTML(c) : ""}</div><div class="rv-gap"></div>${foot}</div>`;
   window.scrollTo(0, 0);
   rvTone();
@@ -746,25 +774,25 @@ function detailHTML(c) { // tekrar ekranının cevabı: açık kartla aynı par�
   return `<div class="reveal">${meaningHTML(c)}</div>
     ${examplesHTML(c, true)}
     ${sightingsHTML(c)}
-    ${c.source && !c.tweet ? `<a class="src-link" href="${esc(c.source)}" target="_blank" rel="noopener">${c.article ? icon('article', 14) + `<span>${esc(c.article.title)} · ${esc(c.article.site)}</span>` : '<span>Kaynağa git</span>'}${icon('external', 12)}</a>` : c.article && !c.tweet ? `<span class="src-link">${icon('book', 14)}<span>${esc(c.article.title)} · ${esc(c.article.site)}</span></span>` : ''}`;
+    ${c.source && !c.tweet ? `<a class="src-link" href="${esc(c.source)}" target="_blank" rel="noopener">${c.article ? icon('article', 14) + `<span>${esc(c.article.title)} · ${esc(c.article.site)}</span>` : '<span>Go to source</span>'}${icon('external', 12)}</a>` : c.article && !c.tweet ? `<span class="src-link">${icon('book', 14)}<span>${esc(c.article.title)} · ${esc(c.article.site)}</span></span>` : ''}`;
 }
 
 // Kartlar ekranında "Türkçe anlamı göster" ile açılan kısım: yalnız anlam/açıklama (örnekler ve geçtiği yerler ayrı)
 function meaningHTML(c) {
   const a = c.ai || {};
-  return `<div class="m-head"><div class="meaning">${esc(a.meaning_tr)}</div>${a.pos ? `<span class="pos-pill">${esc(a.pos)}</span>` : ''}</div>
+  return `<div class="m-head"><div class="meaning">${esc(a.meaning_tr)}</div>${a.pos ? `<span class="pos-pill">${esc(posEn(a.pos))}</span>` : ''}</div>
     ${a.explanation_tr ? `<p class="m-exp">${esc(a.explanation_tr)}</p>` : ''}
-    ${a.context_tr && c.context !== c.term ? `<div class="m-sub"><div class="sec-h"><span>Bu cümlede</span></div><p>${esc(a.context_tr)}</p></div>` : ''}
-    ${(a.key_phrases || []).length ? `<div class="m-sub"><div class="sec-h"><span>Öne çıkanlar</span></div>${a.key_phrases.map((k) => `<p><b>${esc(k.en)}</b> — ${esc(k.tr)}</p>`).join('')}</div>` : ''}
+    ${a.context_tr && c.context !== c.term ? `<div class="m-sub"><div class="sec-h"><span>In this sentence</span></div><p>${esc(a.context_tr)}</p></div>` : ''}
+    ${(a.key_phrases || []).length ? `<div class="m-sub"><div class="sec-h"><span>Key phrases</span></div>${a.key_phrases.map((k) => `<p><b>${esc(k.en)}</b> — ${esc(k.tr)}</p>`).join('')}</div>` : ''}
     ${(a.synonyms || []).length ? `<div class="chips">${a.synonyms.map((s) => `<span class="chip">${esc(s)}</span>`).join('')}</div>` : ''}`;
 }
 function examplesHTML(c, open = openReveal.has(c.id)) {
   const ex = c.ai?.examples || [];
   if (!ex.length) return '';
-  return `<section class="sec exs"><div class="sec-h"><span>Örnekler</span>${open ? '' : '<small>Türkçesi için dokun</small>'}</div>
+  return `<section class="sec exs"><div class="sec-h"><span>Examples</span>${open ? '' : '<small>Tap for Turkish</small>'}</div>
     <div class="cv-box">${ex.map((x, i) => { const on = open || openEx.has(c.id + ':' + i); return `<div class="ex2${on ? ' on' : ''}">
       <button class="ex-en" data-act="ex" data-id="${esc(c.id)}" data-i="${i}" aria-expanded="${on}">${esc(x.en)}</button>
-      <button class="speak" data-speak="${esc(x.en)}" aria-label="Sesli oku">${icon('speak', 16)}</button>
+      <button class="speak" data-speak="${esc(x.en)}" aria-label="Read aloud">${icon('speak', 16)}</button>
       ${on && x.tr ? `<div class="ex-tr">${esc(x.tr)}</div>` : ''}</div>`; }).join('')}</div>
   </section>`;
 }
@@ -788,30 +816,30 @@ function markAll(text, term) {
 }
 function sourceHTML(c) {
   const body = c.tweet ? tweetHTML(c.tweet, markAll(c.tweet.text, c.term)) : c.context && c.context !== c.term ? `<div class="ctx">${markAll(c.context, c.term)}</div>` : '';
-  const link = !c.tweet && c.source ? `<a class="src-link" href="${esc(c.source)}" target="_blank" rel="noopener">${c.article ? icon('article', 14) + `<span>${esc(c.article.title)} · ${esc(c.article.site)}</span>` : `<span>${esc(hostOf(c.source) || 'Kaynağa git')}</span>`}${icon('external', 12)}</a>`
+  const link = !c.tweet && c.source ? `<a class="src-link" href="${esc(c.source)}" target="_blank" rel="noopener">${c.article ? icon('article', 14) + `<span>${esc(c.article.title)} · ${esc(c.article.site)}</span>` : `<span>${esc(hostOf(c.source) || 'Go to source')}</span>`}${icon('external', 12)}</a>`
     : !c.tweet && c.article ? `<span class="src-link">${icon('book', 14)}<span>${esc(c.article.title)} · ${esc(c.article.site)}</span></span>` : ''; // kitap: bağlantısız
   return body || link ? `<section class="sec src">${body}${link}</section>` : '';
 }
 
 function typeLabel(t) {
-  return ({ word: 'Kelime', phrase: 'Kalıp', idiom: 'Deyim', phrasal_verb: 'Phrasal verb', slang: 'Argo', sentence: 'Cümle' })[t] || 'Kart';
+  return ({ word: 'Word', phrase: 'Phrase', idiom: 'Idiom', phrasal_verb: 'Phrasal verb', slang: 'Slang', sentence: 'Sentence' })[t] || 'Card';
 }
-// kartın eklenme zamanı: bugün/dün, bu yıl "29 Eki", daha eskisi "29 Eki 2025"
+// kartın eklenme zamanı: bugün/dün, bu yıl "29 Oct", daha eskisi "29 Oct 2025"
 function fmtAdded(ts) {
   if (!ts) return '';
   const d = new Date(ts), n = new Date();
   const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const diff = Math.round((day(n) - day(d)) / DAY);
-  if (diff === 0) return 'Bugün ' + d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-  if (diff === 1) return 'Dün';
-  return d.toLocaleDateString('tr-TR', d.getFullYear() === n.getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
+  if (diff === 0) return 'Today ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  if (diff === 1) return 'Yesterday';
+  return d.toLocaleDateString('en-GB', d.getFullYear() === n.getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
 }
 function fmtDue(ts) {
   const d = ts - now();
-  if (d <= 0) return 'şimdi';
-  if (d < 3600000) return Math.ceil(d / 60000) + ' dk sonra';
-  if (d < DAY) return Math.round(d / 3600000) + ' saat sonra';
-  return Math.round(d / DAY) + ' gün sonra';
+  if (d <= 0) return 'now';
+  if (d < 3600000) return 'in ' + Math.ceil(d / 60000) + ' min';
+  if (d < DAY) return 'in ' + plural(Math.round(d / 3600000), 'hour');
+  return 'in ' + plural(Math.round(d / DAY), 'day');
 }
 
 async function grade(g) {
@@ -853,7 +881,7 @@ const openDicts = new Set();
 const openReveal = new Set(); // anlamı açılmış kartlar; kart kapanınca sıfırlanır (kendini yoklamak için)
 const openEx = new Set(); // Türkçesi açılmış örnekler (kartId:sıra)
 const openMore = new Set(); // tüm geçtiği yerleri gösterilen kartlar
-const LEVEL_CHIPS = [['all', 'Hepsi'], ['5', 'C1'], ['4', 'B2'], ['3', 'B1'], ['2', 'A2'], ['1', 'A1'], ['ph', 'Kalıp']];
+const LEVEL_CHIPS = [['all', 'All'], ['5', 'C1'], ['4', 'B2'], ['3', 'B1'], ['2', 'A2'], ['1', 'A1'], ['ph', 'Phrases']];
 const isPhrase = (c) => ['phrase', 'idiom', 'phrasal_verb'].includes(c.ai?.type) || (/\s/.test(c.term.trim()) && c.ai?.type !== 'sentence' && wordCount(c.term) < 7);
 function renderList() {
   const q = $('#search').value.trim().toLowerCase();
@@ -869,21 +897,21 @@ function renderList() {
   const bar = $('#pendingBar');
   bar.hidden = !pending.length;
   bar.innerHTML = pending.length
-    ? `<span>${pending.length} kart AI bekliyor${pending[0].error ? ` · ${esc(pending[0].error.slice(0, 80))}` : ''}</span><button class="ghost sm" id="retryBtn">Tekrar dene</button>`
+    ? `<span>${plural(pending.length, 'card')} waiting for AI${pending[0].error ? ` · ${esc(pending[0].error.slice(0, 80))}` : ''}</span><button class="ghost sm" id="retryBtn">Try again</button>`
     : '';
   $('#cardList').innerHTML = list.length ? list.map(({ c, ox }) => {
     const level = ox && (lv || ox.rows[0].level); // süzgeç açıkken kutu o seviyeyi gösterir (close: A1 v. · B2 n.)
-    const meta = [oxCardText(ox, true), c.status !== 'ready' ? '<span class="tag-pending">AI bekliyor</span>' : c.ai.basic ? '<span class="tag-pending">temel</span>' : ''].filter(Boolean).join(' · ');
+    const meta = [oxCardText(ox, true), c.status !== 'ready' ? '<span class="tag-pending">waiting for AI</span>' : c.ai.basic ? '<span class="tag-pending">basic</span>' : ''].filter(Boolean).join(' · ');
     return `<li class="item${sel.ids.has(c.id) ? ' sel' : ''}" data-id="${c.id}">
       <button class="head" data-toggle="${c.id}">
-        <span class="lvt ${level ? 'L' + level : isPhrase(c) ? 'LP' : 'none'}">${level ? LEVELS[level] : isPhrase(c) ? '<em>Kalıp</em>' : c.ai?.type === 'sentence' ? icon('article', 21) : 'Aa'}</span>
+        <span class="lvt ${level ? 'L' + level : isPhrase(c) ? 'LP' : 'none'}">${level ? LEVELS[level] : isPhrase(c) ? '<em>Phrase</em>' : c.ai?.type === 'sentence' ? icon('article', 21) : 'Aa'}</span>
         <span><span class="t">${esc(c.term)}</span><span class="m">${meta}</span></span>
       </button>
     </li>`;
   }).join('') : q
-    ? emptyHTML({ ico: 'cards', title: 'Eşleşen kart yok', text: `“${esc(q)}” hiçbir kartta geçmiyor.` })
-    : cards.length ? emptyHTML({ ico: 'cards', title: levelFilter === 'ph' ? 'Henüz kalıp yok' : `${LEVELS[lv]} kartın yok`, text: 'Başka bir seviyeye bak.' })
-    : emptyHTML({ ico: 'cards', title: 'Henüz kart yok', text: 'Kaydettiğin kelime ve kalıplar burada listelenir.', action: actionHTML({ label: 'Metin ekle', ico: 'plus', id: 'emptyAdd' }) });
+    ? emptyHTML({ ico: 'cards', title: 'No matching cards', text: `None of your cards contain “${esc(q)}”.` })
+    : cards.length ? emptyHTML({ ico: 'cards', title: levelFilter === 'ph' ? 'No phrases yet' : `No ${LEVELS[lv]} cards`, text: 'Try another level.' })
+    : emptyHTML({ ico: 'cards', title: 'No cards yet', text: 'Words and phrases you save are listed here.', action: actionHTML({ label: 'Add text', ico: 'plus', id: 'emptyAdd' }) });
   if (openCard) renderCard();
 }
 
@@ -896,26 +924,26 @@ function renderCard() {
   const ox = oxOfCard(c), n = c.term.length, shown = openReveal.has(c.id), dict = openDicts.has(c.id);
   box.className = 'cv L' + (ox ? ox.rows[0].level : isPhrase(c) ? 'P' : 0) + (c.tweet && normalizeText(c.term) === normalizeText(c.tweet.text) ? ' whole' : '');
   box.innerHTML = `
-    <div class="cv-bar"><button class="icon-btn glass" id="cvBack" aria-label="Kartlara dön">${icon('back', 24)}</button><b class="cv-mini">${esc(c.term)}</b></div>
+    <div class="cv-bar"><button class="icon-btn glass" id="cvBack" aria-label="Back to cards">${icon('back', 24)}</button><b class="cv-mini">${esc(c.term)}</b></div>
     <header class="cv-top"><span class="cv-date">${esc(fmtAdded(c.createdAt))}</span>
       <h1 style="--n:${longestWord(c.term)}"${n > 60 ? ' class="x"' : n > 22 ? ' class="s"' : n > 10 ? ' class="m"' : ''}>${esc(c.term)}</h1>
       <div class="cv-ox">${oxCardText(ox)}</div>
     </header>
     <div class="cv-main">
       ${sourceHTML(c)}
-      ${c.status !== 'ready' ? '<div class="sub">Anlam hazırlanıyor…</div>' : shown ? `<div class="reveal">${meaningHTML(c)}</div>` : ''}
+      ${c.status !== 'ready' ? '<div class="sub">Preparing the meaning…</div>' : shown ? `<div class="reveal">${meaningHTML(c)}</div>` : ''}
       ${sightingsHTML(c, openMore.has(c.id))}
       ${c.status === 'ready' ? examplesHTML(c) : ''}
       ${dict ? `<div class="dict-box">${dictPanelHTML(c.term)}</div>` : ''}
       <div class="cv-tools">
-        <button class="foot-btn" data-act="regen" data-id="${c.id}">${icon('sparkle', 18)}<span>AI’yı yenile</span></button>
-        <button class="foot-btn del" data-act="del" data-id="${c.id}">${icon('trash', 18)}<span>Kartı sil</span></button>
+        <button class="foot-btn" data-act="regen" data-id="${c.id}">${icon('sparkle', 18)}<span>Redo with AI</span></button>
+        <button class="foot-btn del" data-act="del" data-id="${c.id}">${icon('trash', 18)}<span>Delete card</span></button>
       </div>
     </div>
     <div class="cv-foot">
-      ${c.status === 'ready' ? `<button class="reveal-btn glass${shown ? ' open' : ''}" data-act="reveal" data-id="${c.id}" aria-expanded="${shown}">${icon('eye', 22)}<span>${shown ? 'Türkçesini gizle' : 'Türkçesini göster'}</span></button>` : '<span></span>'}
-      <button class="glass" data-speak="${esc(c.term)}" aria-label="Sesli oku">${icon('speak', 22)}</button>
-      <button class="glass${dict ? ' on' : ''}" data-act="dict" data-id="${c.id}" aria-label="Sözlük" aria-pressed="${dict}">${icon('dict', 22)}</button>
+      ${c.status === 'ready' ? `<button class="reveal-btn glass${shown ? ' open' : ''}" data-act="reveal" data-id="${c.id}" aria-expanded="${shown}">${icon('eye', 22)}<span>${shown ? 'Hide Turkish' : 'Show Turkish'}</span></button>` : '<span></span>'}
+      <button class="glass" data-speak="${esc(c.term)}" aria-label="Read aloud">${icon('speak', 22)}</button>
+      <button class="glass${dict ? ' on' : ''}" data-act="dict" data-id="${c.id}" aria-label="Dictionary" aria-pressed="${dict}">${icon('dict', 22)}</button>
     </div>`;
   box.scrollTop = top;
   if (foc) box.querySelector(`[data-act="${foc}"]`)?.focus({ preventScroll: true });
@@ -1007,7 +1035,7 @@ function toggleSelect(id, opt) {
     document.body.classList.add('selecting');
     onBack('sel', () => { endSelect(); opt.render(); });
     $('#selBar').hidden = false;
-    $('#selBar').innerHTML = `<div class="sel-in glass"><span>${sel.ids.size} ${opt.noun} seçildi</span><button data-sel="no">Vazgeç</button><button class="del" data-sel="del">${icon('trash', 20)}<span>Sil</span></button></div>`;
+    $('#selBar').innerHTML = `<div class="sel-in glass"><span>${plural(sel.ids.size, opt.noun)} selected</span><button data-sel="no">Cancel</button><button class="del" data-sel="del">${icon('trash', 20)}<span>Delete</span></button></div>`;
   }
   opt.render();
 }
@@ -1029,7 +1057,7 @@ function renderSettings() {
   $$('#uiTheme button').forEach((b) => { const on = b.dataset.uiTheme === store.get('uiTheme', UI_DEF); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   const ready = cards.filter((c) => c.status === 'ready');
   const reviewedToday = cards.filter((c) => c.lastReviewed && now() - c.lastReviewed < DAY).length;
-  $('#statsBox').textContent = `${cards.length} kart · ${ready.length} hazır · son 24 saatte ${reviewedToday} tekrar`;
+  $('#statsBox').textContent = `${plural(cards.length, 'card')} · ${ready.length} ready · ${plural(reviewedToday, 'review')} in the last 24 hours`;
 }
 
 /* ---------- olaylar ---------- */
@@ -1126,7 +1154,7 @@ function bind() {
       const { opt, ids } = sel, n = ids.size;
       const undo = await opt.del([...ids]);
       endSelect();
-      toast(`${n} ${opt.noun} silindi`, 6000, { label: 'Geri al', fn: undo });
+      toast(`${plural(n, opt.noun)} deleted`, 6000, { label: 'Undo', fn: undo });
       opt.render();
     }
   });
@@ -1134,15 +1162,15 @@ function bind() {
   document.addEventListener('keydown', (e) => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.lib-title, .disc-title')) { e.preventDefault(); e.target.click(); }
   });
-  bindHold($('#cardList'), '.item', (el) => el.dataset.id, { noun: 'kart', del: delCards, render: renderList });
+  bindHold($('#cardList'), '.item', (el) => el.dataset.id, { noun: 'card', del: delCards, render: renderList });
   $('#cardList').addEventListener('click', (e) => { const h = e.target.closest('[data-toggle]'); if (h) openCardView(h.dataset.toggle); });
   const onList = async (e) => {
     if (e.target.closest('#cvBack')) return closeCardView();
     const sp = e.target.closest('[data-speak]');
     if (sp) return speak(sp.dataset.speak);
     if (e.target.closest('#retryBtn')) {
-      if (!settings.apiKey) return toast('Önce Ayarlar’dan API anahtarı ekle');
-      toast('Deneniyor…');
+      if (!settings.apiKey) return toast('Add an API key in Settings first');
+      toast('Trying…');
       return enrichPending();
     }
     const dl = e.target.closest('[data-dict]');
@@ -1154,7 +1182,7 @@ function bind() {
       const c = cards.find((x) => x.id === act.dataset.id);
       if (!c) return;
       if (act.dataset.act === 'del') {
-        toast('Kart silindi', 6000, { label: 'Geri al', fn: await delCards([c.id]) });
+        toast('Card deleted', 6000, { label: 'Undo', fn: await delCards([c.id]) });
         closeCardView();
       } else if (act.dataset.act === 'reveal') {
         openReveal.has(c.id) ? openReveal.delete(c.id) : openReveal.add(c.id);
@@ -1171,7 +1199,7 @@ function bind() {
       } else if (act.dataset.act === 'regen') {
         c.status = 'pending';
         await saveCard(c);
-        toast('Yeniden hazırlanıyor…');
+        toast('Preparing again…');
         enrichPending();
       }
       refreshBadges();
@@ -1184,7 +1212,7 @@ function bind() {
   $('#cardView').addEventListener('scroll', () => { const m = $('#cardView .cv-main'); if (m) $('#cardView .cv-bar').classList.toggle('on', m.getBoundingClientRect().top < 44 + safeTop()); }, { passive: true });
 
   // ayarlar ayrı bir "Kaydet" düğmesi olmadan, değiştikleri anda kaydedilir
-  const saveField = (id, fn) => $(id).addEventListener('change', () => { fn(); toast('Kaydedildi'); });
+  const saveField = (id, fn) => $(id).addEventListener('change', () => { fn(); toast('Saved'); });
   saveField('#apiKey', () => { store.set('apiKey', $('#apiKey').value.trim()); enrichPending(); });
   saveField('#model', () => store.set('model', $('#model').value.trim() || 'gemini-2.5-flash-lite'));
   saveField('#closeAfterSave', () => store.set('closeAfterSave', $('#closeAfterSave').checked));
@@ -1193,10 +1221,10 @@ function bind() {
   $('#testKey').addEventListener('click', async () => {
     store.set('apiKey', $('#apiKey').value.trim());
     store.set('model', $('#model').value.trim() || 'gemini-2.5-flash-lite');
-    toast('Test ediliyor…', 5000);
+    toast('Testing…', 5000);
     try {
       const r = await askGemini('give up', 'Never give up on your side project.');
-      toast('Anahtar çalışıyor (' + store.get('lastModel', '') + '): "give up" = ' + r.meaning_tr, 4000);
+      toast('The key works (' + store.get('lastModel', '') + '): "give up" = ' + r.meaning_tr, 4000);
     } catch (e) {
       toast(friendlyGeminiError(e), 6000);
     }
@@ -1214,14 +1242,14 @@ function bind() {
 async function pasteFromClipboard() {
   try {
     const t = await navigator.clipboard.readText();
-    if (!t) return toast('Pano boş');
+    if (!t) return toast('The clipboard is empty');
     $('#addText').value = cleanShared(t);
     store.set('lastClip', cleanShared(t));
     $('#clipBanner').hidden = true;
     addState.selected.clear();
     renderTokens();
   } catch {
-    toast('Panoya erişilemedi — metin kutusuna uzun basıp yapıştır');
+    toast('Can’t access the clipboard. Press and hold the text box to paste');
     $('#addText').focus();
   }
 }
@@ -1284,10 +1312,10 @@ async function getTweetText(tweetUrl, id) {
       const tw = await fn();
       const txt = cleanShared(tw?.text);
       if (txt) { logSvc(name, true); return { text: txt, tweet: { ...tw, text: txt }, errs }; }
-      errs.push(name + ': boş');
-      logSvc(name, false, 'boş yanıt');
+      errs.push(name + ': empty');
+      logSvc(name, false, 'empty response');
     } catch (e) {
-      const m = e.name === 'AbortError' ? 'zaman aşımı' : e.message || 'erişilemedi (CORS/ağ)';
+      const m = e.name === 'AbortError' ? 'timed out' : e.message || 'unreachable (CORS/network)';
       errs.push(name + ': ' + m);
       logSvc(name, false, m);
     }
@@ -1297,11 +1325,11 @@ async function getTweetText(tweetUrl, id) {
 async function loadTweetText(tweetUrl, id) {
   const ta = $('#addText');
   const diag = $('#diag');
-  ta.placeholder = 'Tweet metni getiriliyor…';
+  ta.placeholder = 'Getting the tweet…';
   diag.hidden = false;
-  diag.innerHTML = '<div class="loading-line"><span class="spinner sm"></span>Tweet metni getiriliyor…</div>';
+  diag.innerHTML = '<div class="loading-line"><span class="spinner sm"></span>Getting the tweet…</div>';
   const { text, tweet, errs } = await getTweetText(tweetUrl, id);
-  ta.placeholder = 'İngilizce kelime, kalıp ya da cümle…';
+  ta.placeholder = 'English word, phrase or sentence…';
   if (text) {
     diag.hidden = true;
     if (!ta.value.trim()) {
@@ -1311,8 +1339,8 @@ async function loadTweetText(tweetUrl, id) {
       renderTokens();
     }
   } else {
-    diag.innerHTML = failHTML({ title: 'Tweet metni alınamadı', text: 'Tweet’i X’te açıp metni kopyalayabilir, sonra buraya yapıştırabilirsin.',
-      secondary: [{ label: 'Tekrar dene', ico: 'refresh', id: 'retryTweet' }, { label: 'Yapıştır', ico: 'paste', id: 'pasteInstead' }], details: errs.join(' · ') });
+    diag.innerHTML = failHTML({ title: 'Couldn’t get the tweet', text: 'You can open the tweet on X, copy its text and paste it here.',
+      secondary: [{ label: 'Try again', ico: 'refresh', id: 'retryTweet' }, { label: 'Paste', ico: 'paste', id: 'pasteInstead' }], details: errs.join(' · ') });
     $('#retryTweet').onclick = () => loadTweetText(tweetUrl, id);
     $('#pasteInstead').onclick = pasteFromClipboard;
   }
@@ -1344,17 +1372,17 @@ async function runNetTest() {
   const box = $('#netResult');
   const T = 'https://example.com/';
   const tests = [
-    ['Jina (web sayfası metni)', () => fetch('https://r.jina.ai/' + T, { headers: { Accept: 'application/json' } }).then((r) => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))).then((j) => /Example Domain/.test(JSON.stringify(j)))],
-    ['fxtwitter (tweet metni)', () => fetch('https://api.fxtwitter.com/status/20').then((r) => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))).then((j) => !!j.tweet)]
+    ['Jina (web page text)', () => fetch('https://r.jina.ai/' + T, { headers: { Accept: 'application/json' } }).then((r) => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))).then((j) => /Example Domain/.test(JSON.stringify(j)))],
+    ['fxtwitter (tweet text)', () => fetch('https://api.fxtwitter.com/status/20').then((r) => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))).then((j) => !!j.tweet)]
   ];
   box.innerHTML = tests.map(([n]) => `<div class="svc"><span class="dot-wait"></span><div>${esc(n)}</div></div>`).join('');
   const res = await Promise.all(tests.map(async ([n, fn]) => {
     const t0 = performance.now();
     try {
       const ok = await withTimeout(fn(), 15000);
-      return `<div class="svc">${icon(ok ? 'ok' : 'warn', 18, ok ? 'st-ok' : 'st-warn')}<div>${esc(n)} <span class="sub">${Math.round(performance.now() - t0)} ms${ok ? '' : ' · beklenmeyen yanıt'}</span></div></div>`;
+      return `<div class="svc">${icon(ok ? 'ok' : 'warn', 18, ok ? 'st-ok' : 'st-warn')}<div>${esc(n)} <span class="sub">${Math.round(performance.now() - t0)} ms${ok ? '' : ' · unexpected response'}</span></div></div>`;
     } catch (e) {
-      return `<div class="svc">${icon('fail', 18, 'st-bad')}<div>${esc(n)} <span class="sub">${esc(e.message || 'erişilemedi')}</span></div></div>`;
+      return `<div class="svc">${icon('fail', 18, 'st-bad')}<div>${esc(n)} <span class="sub">${esc(e.message || 'unreachable')}</span></div></div>`;
     }
   }));
   box.innerHTML = res.join('');
@@ -1426,7 +1454,7 @@ function handleLaunchParams(p = new URLSearchParams(location.search)) {
     addState.source = source;
     $('#addText').value = body;
     $('#sourceLine').hidden = !source;
-    $('#sourceLine').textContent = source ? 'Kaynak: ' + source : '';
+    $('#sourceLine').textContent = source ? 'Source: ' + source : '';
     history.replaceState(null, '', location.pathname);
     show('add');
     // X'in paylaş düğmesi sadece link gönderir → tweet metnini kendimiz çekiyoruz
@@ -1438,7 +1466,7 @@ function handleLaunchParams(p = new URLSearchParams(location.search)) {
     history.replaceState(null, '', location.pathname);
     show('add');
     $('#diag').hidden = false;
-    $('#diag').innerHTML = `Paylaşımda metin bulunamadı.<br><small>${esc(JSON.stringify({ text, title, url }))}</small>`;
+    $('#diag').innerHTML = `No text found in what was shared.<br><small>${esc(JSON.stringify({ text, title, url }))}</small>`;
     return;
   }
   const view = p.get('view');
@@ -1465,7 +1493,7 @@ function handleLaunchParams(p = new URLSearchParams(location.search)) {
   try {
     await loadCards();
   } catch (e) {
-    toast('Depolama açılamadı: ' + e.message, 5000);
+    toast('Couldn’t open storage: ' + e.message, 5000);
   }
   await loadOxford(); // kart satırlarındaki Oxford etiketi için
   await pruneSightings().catch(() => {});

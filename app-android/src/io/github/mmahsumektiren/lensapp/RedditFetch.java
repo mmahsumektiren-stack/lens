@@ -23,7 +23,7 @@ final class RedditFetch {
     /** Gönderiyi getirir: {"path":…,"j":[gönderi, yorumlar],"via":…}. Olmazsa nedeniyle birlikte hata atar. Arka planda çağrılır. */
     static String fetch(String url) throws Exception {
         String post = resolve(url.replaceFirst("^http://", "https://"));
-        if (post == null) throw new Exception("kısa bağlantı çözülemedi");
+        if (post == null) throw new Exception("couldn’t resolve the short link");
         StringBuilder err = new StringBuilder();
         String data = fetchPost(post, err);
         if (data == null) throw new Exception(err.toString());
@@ -98,7 +98,7 @@ final class RedditFetch {
                 if (c != null) c.disconnect();
             }
         }
-        err.append(label).append(": çok fazla yönlendirme · ");
+        err.append(label).append(": too many redirects · ");
         return null;
     }
 
@@ -106,7 +106,7 @@ final class RedditFetch {
     static String fetchPost(String postUrl, StringBuilder err) {
         String encPath = Uri.parse(postUrl).getEncodedPath();
         Matcher m = ID.matcher(encPath == null ? "" : encPath);
-        if (!m.find()) { err.append("gönderi kimliği yok"); return null; }
+        if (!m.find()) { err.append("no post id"); return null; }
         String id = m.group(1);
         String path = encPath.replaceAll("/+$", "");
         String q = "?raw_json=1&limit=40&sort=confidence";
@@ -121,26 +121,26 @@ final class RedditFetch {
             try {
                 return slim(new JSONArray(body), path).put("via", "json").toString();
             } catch (Exception e) {
-                err.append(t[1]).append(": JSON değil · ");
+                err.append(t[1]).append(": not JSON · ");
             }
         }
         // normal web sayfası (puanlar, yanıtlar, "en iyi" sıralaması burada da var)
-        String page = get("https://www.reddit.com" + path + "/", "text/html,application/xhtml+xml", "sayfa", err);
+        String page = get("https://www.reddit.com" + path + "/", "text/html,application/xhtml+xml", "page", err);
         if (page != null) {
             try {
                 RedditHtml.Post p = RedditHtml.parse(page);
-                if (p == null) err.append("sayfa: gönderi bulunamadı · ");
+                if (p == null) err.append("page: post not found · ");
                 else {
                     if (p.list.isEmpty()) {
                         String sub = p.sub.isEmpty() ? path.replaceFirst("^/(r/[^/]+)/.*", "$1") : p.sub;
                         String part = get("https://www.reddit.com/svc/shreddit/comments/" + sub + "/t3_" + id + "?sort=confidence",
-                                "text/html", "yorumlar", err);
+                                "text/html", "comments", err);
                         if (part != null) RedditHtml.addComments(p, part);
                     }
                     return fromPage(p, path).put("via", "page").put("diag", err.toString()).toString();
                 }
             } catch (Exception e) {
-                err.append("sayfa: ").append(e.getClass().getSimpleName()).append(" · ");
+                err.append("page: ").append(e.getClass().getSimpleName()).append(" · ");
             }
         }
         String rss = get("https://www.reddit.com/comments/" + id + "/.rss?sort=top&limit=40", "application/atom+xml,application/xml", "rss", err);
@@ -149,7 +149,7 @@ final class RedditFetch {
                 JSONObject r = fromRss(rss, path);
                 return r.put("via", "rss").put("diag", err.toString()).toString();
             } catch (Exception e) {
-                err.append("rss: okunamadı · ");
+                err.append("rss: unreadable · ");
             }
         }
         return null;
@@ -227,7 +227,7 @@ final class RedditFetch {
                 tag = null;
             }
         }
-        if (post == null) throw new Exception("boş");
+        if (post == null) throw new Exception("empty");
         JSONArray j = new JSONArray()
                 .put(listing(new JSONArray().put(new JSONObject().put("kind", "t3").put("data", post))))
                 .put(listing(out));

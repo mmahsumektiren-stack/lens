@@ -60,7 +60,7 @@ function oxCardText(ox, tile = false) {
 // alt panelde: Oxford 3000 mü, 5000 mi (5000 = 3000'e eklenen B2–C1 kelimeler), hangi seviye, hangi başlıkla
 function oxBadgeHTML(term, ox) {
   if (!ox) return ''; // listede yoksa hiçbir şey gösterme
-  const base = ox.word !== normWord(term) ? `<span class="sub">“${esc(ox.word)}” olarak</span>` : '';
+  const base = ox.word !== normWord(term) ? `<span class="sub">as “${esc(ox.word)}”</span>` : '';
   return `<div class="sh-ox">${oxTagsHTML(ox.word)}${base}</div>`;
 }
 function normWord(w) {
@@ -116,7 +116,7 @@ const READ_SVCS = [
   }]
 ];
 function withTimeout(p, ms) {
-  return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('zaman aşımı')), ms))]);
+  return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timed out')), ms))]);
 }
 const normTxt = (s) => String(s || '').replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim().toLowerCase();
 // Jina'dan sayfanın HTML'i (Markdown yetersiz kalırsa Readability ile ayrıştırmak için)
@@ -127,7 +127,7 @@ async function jinaHTML(url, ms = 20000) {
     const j = await r.json();
     const d = j.data || j;
     const h = d.html || d.content || '';
-    if (!/<\w+[\s>]/.test(h)) throw new Error('HTML yok');
+    if (!/<\w+[\s>]/.test(h)) throw new Error('no HTML');
     return h;
   }
   return r.text();
@@ -205,6 +205,7 @@ function tidyBlocks(blocks, title) {
 let articles = [];
 async function loadArticles() {
   try { articles = (await DB.all('articles')) || []; } catch { articles = []; }
+  for (const a of articles) oldArticleTexts(a);
   for (const a of articles) if (a.tweet) { // eski tweet'lerde kalmış "&amp;"
     a.title = unAmp(a.title); a.tweet.text = unAmp(a.tweet.text);
     for (const b of a.blocks || []) if (typeof b.t === 'string' && typeof b.text === 'string') b.text = unAmp(b.text);
@@ -246,18 +247,19 @@ function openIfWanted(id, seq) {
 async function importRedditData(raw, url, seq = importSeq) {
   try {
     const d = JSON.parse(raw);
-    if (!Array.isArray(d.j) || !d.j[0]?.data?.children?.[0]) throw new Error('boş veri');
+    if (!Array.isArray(d.j) || !d.j[0]?.data?.children?.[0]) throw new Error('empty data');
     // JSON dışındaki yollarda kaynağı ve (teşhis için) nedenini sonda küçük bir notla göster
     logSvc('reddit-telefon', true);
     const note = d.via && d.via !== 'json'
-      ? 'Kaynak: ' + (d.via === 'page' ? 'Reddit sayfası' : 'Reddit RSS (puanlar yok)') + (d.diag ? ' · ' + d.diag.replace(/ · $/, '') : '') : '';
+      ? 'Source: ' + (d.via === 'page' ? 'Reddit page' : 'Reddit RSS (no scores)') + (d.diag ? ' · ' + d.diag.replace(/ · $/, '') : '') : '';
     return await saveRedditArticle(d.j, d.path || '', url || ('https://www.reddit.com' + (d.path || '')), note, true, seq); // Lens Seçim'den gelen taze veri eskisinin yerine geçer
   } catch (e) {
-    toast('Reddit verisi okunamadı');
+    toast('Couldn’t read the Reddit data');
     if (url) return importArticle(url);
   }
 }
 
+const svcLabel = (n) => (n === 'telefon' ? 'phone' : n); // ekranda görünen adı; kayıt anahtarı aynı kalır
 const justSaved = new Map(); // adres → az önce kaydedilen yazı
 let importSeq = 0; // yeni bir yazı istenince eskisinin geç gelen sonucu ekranı değiştirmesin
 async function importArticle(url, titleHint = '', opts = {}) {
@@ -273,7 +275,7 @@ async function importArticle(url, titleHint = '', opts = {}) {
   rd.art = null; // yükleme ekranındayken eski yazının kaldığın yeri bozulmasın
   const host = $('#readerBody');
   $('#readerSite').textContent = hostOf(url);
-  host.innerHTML = `<div class="r-loading"><div class="spinner"></div><p>Sayfa sadeleştiriliyor…</p><p class="sub r-url">${esc(titleHint || url)}</p></div>`;
+  host.innerHTML = `<div class="r-loading"><div class="spinner"></div><p>Simplifying the page…</p><p class="sub r-url">${esc(titleHint || url)}</p></div>`;
   const errs = window.launchErr ? [window.launchErr] : [];
   if (window.launchErr) logSvc(/^Lens Seçim/.test(window.launchErr) ? 'reddit-telefon' : 'telefon', false, hostOf(url) + ': ' + window.launchErr.replace(/^(telefon|Lens Seçim): /, ''));
   window.launchErr = '';
@@ -293,8 +295,8 @@ async function importArticle(url, titleHint = '', opts = {}) {
       logSvc('reddit', true);
       return await saveRedditArticle(j, path, url, '', false, seq);
     } catch (e) {
-      errs.push('reddit: ' + (e.message || 'erişilemedi'));
-      logSvc('reddit', false, e.message || 'erişilemedi');
+      errs.push('reddit: ' + (e.message || 'unreachable'));
+      logSvc('reddit', false, e.message || 'unreachable');
     }
   }
 
@@ -309,8 +311,8 @@ async function importArticle(url, titleHint = '', opts = {}) {
       const a = await fn(url);
       const blocks = tidyBlocks(a.blocks || [], cleanTitle(a.title || titleHint));
       const words = blocks.filter((b) => b.text).reduce((n, b) => n + b.text.split(/\s+/).length, 0);
-      if (looksBlocked(a.title, blocks)) { errs.push(name + ': engel sayfası geldi (bot koruması)'); logSvc(name, false, hostOf(url) + ': engel sayfası'); continue; }
-      if (words < 40) { errs.push(name + ': metin çok kısa (muhtemelen bot doğrulaması)'); logSvc(name, false, hostOf(url) + ': metin çok kısa'); continue; }
+      if (looksBlocked(a.title, blocks)) { errs.push(svcLabel(name) + ': got a block page (bot check)'); logSvc(name, false, hostOf(url) + ': block page'); continue; }
+      if (words < 40) { errs.push(svcLabel(name) + ': text too short (probably a bot check)'); logSvc(name, false, hostOf(url) + ': text too short'); continue; }
       logSvc(name, true);
       const art = {
         id: uid(), url, title: cleanTitle(a.title || titleHint, a.site) || hostOf(url), site: a.site || hostOf(url), byline: a.byline || '',
@@ -328,8 +330,8 @@ async function importArticle(url, titleHint = '', opts = {}) {
       if (!twin) await mine.done;
       return openIfWanted(twin ? twin.id : mine.id, seq);
     } catch (e) {
-      const m = e.name === 'AbortError' ? 'zaman aşımı' : e.message || 'erişilemedi';
-      errs.push(name + ': ' + m);
+      const m = e.name === 'AbortError' ? 'timed out' : e.message || 'unreachable';
+      errs.push(svcLabel(name) + ': ' + m);
       logSvc(name, false, hostOf(url) + ': ' + m);
     }
   }
@@ -337,25 +339,25 @@ async function importArticle(url, titleHint = '', opts = {}) {
   if (seq !== importSeq) return;
   if (isReddit(url) && !window.lensNative) {
     host.innerHTML = `<div class="r-loading">${failHTML({
-      title: 'Reddit gönderisi buradan açılamadı',
-      text: 'Reddit, Lens gibi web uygulamalarının gönderiyi okumasına izin vermiyor. <b>Lens Seçim</b> gönderiyi telefonundan alıp burada açar.',
-      primary: { label: 'Lens Seçim ile aç', ico: 'phone', href: resolveIntentUrl(url), primary: true },
-      secondary: [{ label: 'Tekrar dene', ico: 'refresh', id: 'rRetry' }],
-      note: `İpucu: Reddit'te <b>Paylaş → ${IS_DEV ? 'Lens Test' : 'Lens'}</b> dersen gönderi doğrudan açılır, bu ekran hiç çıkmaz.`,
+      title: 'Couldn’t open this Reddit post here',
+      text: 'Reddit doesn’t let web apps like Lens read posts. <b>Lens Seçim</b> gets the post through your phone and opens it here.',
+      primary: { label: 'Open with Lens Seçim', ico: 'phone', href: resolveIntentUrl(url), primary: true },
+      secondary: [{ label: 'Try again', ico: 'refresh', id: 'rRetry' }],
+      note: `Tip: in Reddit, use <b>Share → ${IS_DEV ? 'Lens Test' : 'Lens'}</b> to open the post directly and skip this screen.`,
       details: errs.join(' · ')
     })}</div>`;
     $('#rRetry').onclick = () => importArticle(url, titleHint);
     return;
   }
-  const blocked = errs.some((e) => /metin çok kısa|engel sayfası|HTTP 40[13]|HTTP 451/.test(e));
+  const blocked = errs.some((e) => /text too short|block page|HTTP 40[13]|HTTP 451/.test(e));
   host.innerHTML = `<div class="r-loading">${failHTML({
-    title: 'Bu sayfa getirilemedi',
+    title: 'Couldn’t get this page',
     text: blocked
-      ? 'Site otomatik erişimi engelliyor (bot koruması).' + (opts.page || window.lensNative ? '' : ' <b>Telefonla aç</b> sayfayı senin bağlantınla açar, çoğu sitede işe yarar.')
-      : (window.lensNative ? 'Sayfaya ulaşılamadı. Bağlantını kontrol edip tekrar dene.' : 'Okuma servislerine ulaşılamadı. Tekrar deneyebilir ya da sayfayı telefonla açabilirsin.'),
-    primary: opts.page || window.lensNative ? null : { label: 'Telefonla aç', ico: 'phone', href: fetchIntentUrl(url), primary: true },
-    secondary: [{ label: 'Sayfayı aç', ico: 'external', href: url }, { label: 'Tekrar dene', ico: 'refresh', id: 'rRetry' }],
-    note: 'O da olmazsa: sayfayı Chrome’da aç → yazıya uzun bas → <b>Tümünü seç</b> → <b>Paylaş → Lens</b>.',
+      ? 'The site blocks automated access (bot protection).' + (opts.page || window.lensNative ? '' : ' <b>Open with phone</b> loads the page over your own connection, which works on most sites.')
+      : (window.lensNative ? 'Couldn’t reach the page. Check your connection and try again.' : 'Couldn’t reach the reading services. Try again, or open the page with your phone.'),
+    primary: opts.page || window.lensNative ? null : { label: 'Open with phone', ico: 'phone', href: fetchIntentUrl(url), primary: true },
+    secondary: [{ label: 'Open page', ico: 'external', href: url }, { label: 'Try again', ico: 'refresh', id: 'rRetry' }],
+    note: 'If that fails too: open the page in Chrome → press and hold the text → <b>Select all</b> → <b>Share → Lens</b>.',
     details: errs.join(' · ')
   })}</div>`;
   $('#rRetry').onclick = () => importArticle(url, titleHint);
@@ -371,18 +373,18 @@ async function openTweet(url, id) {
   rd.art = null;
   $('#readerSite').textContent = 'x.com';
   const host = $('#readerBody');
-  host.innerHTML = `<div class="r-loading"><div class="spinner"></div><p>Tweet getiriliyor…</p></div>`;
+  host.innerHTML = `<div class="r-loading"><div class="spinner"></div><p>Getting the tweet…</p></div>`;
   const { tweet, errs } = await getTweetText(url, id);
   if (seq !== importSeq) return;
   if (!tweet) {
     host.innerHTML = `<div class="r-loading">${failHTML({
-      title: 'Tweet metni alınamadı',
-      text: 'Tweet’i X’te açıp metni kopyalayabilir, sonra Ekle’ye yapıştırabilirsin.',
-      secondary: [{ label: 'Tekrar dene', ico: 'refresh', id: 'rRetry' }, { label: 'Ekle’de aç', ico: 'plus', id: 'rToAdd' }],
+      title: 'Couldn’t get the tweet',
+      text: 'You can open the tweet on X, copy its text and paste it into Add.',
+      secondary: [{ label: 'Try again', ico: 'refresh', id: 'rRetry' }, { label: 'Open in Add', ico: 'plus', id: 'rToAdd' }],
       details: errs.join(' · ')
     })}</div>`;
     $('#rRetry').onclick = () => openTweet(url, id);
-    $('#rToAdd').onclick = () => { addState.source = url; $('#sourceLine').hidden = false; $('#sourceLine').textContent = 'Kaynak: ' + url; show('add'); loadTweetText(url, id); };
+    $('#rToAdd').onclick = () => { addState.source = url; $('#sourceLine').hidden = false; $('#sourceLine').textContent = 'Source: ' + url; show('add'); loadTweetText(url, id); };
     return;
   }
   const paras = tweet.text.split(/\n{2,}/).map((x) => x.trim()).filter(Boolean);
@@ -452,11 +454,11 @@ async function importTextArticle(text, title = '', url = '') {
   const firstLong = lines.findIndex((l) => isLongPara(l));
   const bodyLines = firstLong > 0 ? lines.slice(firstLong) : lines.filter((l) => l !== pickedTitle);
   let blocks = textToBlocks(bodyLines.join('\n'));
-  const t = pickedTitle || 'Paylaşılan yazı';
+  const t = pickedTitle || 'Shared article';
   blocks = tidyBlocks(blocks, t);
   const words = blocks.filter((b) => b.text).reduce((n, b) => n + b.text.split(/\s+/).length, 0);
   const art = {
-    id: uid(), url, key, textKey, title: t, site: url ? hostOf(url) : 'Paylaşılan metin', byline: '', published: '', image: '',
+    id: uid(), url, key, textKey, title: t, site: url ? hostOf(url) : 'Shared text', byline: '', published: '', image: '',
     blocks, words, minutes: Math.max(1, Math.round(words / 200)), createdAt: now(), progress: 0, scrollY: 0, trans: {}, via: 'paylaşım', layout: null
   };
   if (failed && url === normUrl(failed.url)) store.set('failedImport', null);
@@ -498,13 +500,13 @@ async function renderLibrary() {
   const list = articles.slice().sort((a, b) => (b.lastOpened || b.createdAt) - (a.lastOpened || a.createdAt));
   await ensureDifficulty(list);
   await loadOxford();
-  const bookBy = (a) => esc(a.author || 'Kitap');
+  const bookBy = (a) => esc(a.author || 'Book');
   const done = (a) => a.progress > 0.97, reading = (a) => a.progress > 0.02 && !done(a);
   const tw = (a) => a.tweet;
   const title = (a) => esc(tw(a)?.text ? tw(a).text.replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim().slice(0, 220) || a.title : a.title);
   const from = (a) => a.kind === 'book' ? bookBy(a) : esc(tw(a) ? tw(a).name || '@' + tw(a).handle : a.site);
   const bar = (a) => `<div class="lib-bar"><span style="width:${Math.round((a.progress || 0) * 100)}%"></span></div>`;
-  const hits = (a) => { const n = cardHitCount(a); return n ? `<span class="hits">${n} kart</span>` : ''; };
+  const hits = (a) => { const n = cardHitCount(a); return n ? `<span class="hits">${plural(n, 'card')}</span>` : ''; };
   const cls = (a) => (sel.ids.has(a.id) ? ' sel' : '') + (done(a) ? ' done' : '');
   // seviye kutusu okudukça alttan dolar; İngilizce olmayan yazıda seviye yerine dil
   const lvBox = (a) => {
@@ -515,23 +517,23 @@ async function renderLibrary() {
     <li class="lib-item${cls(a)}" data-open="${a.id}">
       ${lvBox(a)}<div class="lib-txt">
         <div class="lib-title" role="button" tabindex="0">${title(a)}</div>
-        <div class="sub"><span>${from(a)}</span><span>${done(a) ? 'bitti' : reading(a) ? `%${Math.round(a.progress * 100)}` : `${a.minutes} dk`}</span>${a.diff?.lang ? '<span>İngilizce değil</span>' : hits(a)}</div>
+        <div class="sub"><span>${from(a)}</span><span>${done(a) ? 'finished' : reading(a) ? `${Math.round(a.progress * 100)}%` : `${a.minutes} min`}</span>${a.diff?.lang ? '<span>Not in English</span>' : hits(a)}</div>
       </div>
     </li>`;
   // kapaklı kutu: en son okunan yarım yazı; yoksa sıradaki okunmamış yazı
   const hero = list.find(reading) || list.find((a) => !done(a));
-  const left = hero && (!reading(hero) ? `${hero.minutes} dk` : hero.kind === 'book' ? `%${Math.round(hero.progress * 100)}` : `${Math.max(1, Math.round(hero.minutes * (1 - hero.progress)))} dk kaldı`);
+  const left = hero && (!reading(hero) ? `${hero.minutes} min` : hero.kind === 'book' ? `${Math.round(hero.progress * 100)}%` : `${Math.max(1, Math.round(hero.minutes * (1 - hero.progress)))} min left`);
   const book = hero?.kind === 'book' && hero.image, photo = hero && !book && (hero.image || hero.tweet?.photos?.[0]);
   if (book) await bookTint(hero);
   $('#readTop').innerHTML = (hero ? `<div class="hero${book ? ' bk' : photo ? ' ph' : ''}${cls(hero)}" data-open="${hero.id}" style="--h:${heroHue(hero)}${book ? `;--n:${Math.max(6, ...hero.title.split(/\s+/).map((w) => w.length))}` : ''}${book && hero.tint ? `;--tint:${hero.tint}` : ''}">
       ${photo ? `<img class="lib-bg" src="${esc(photo)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('ph');this.remove()">` : ''}${book ? `<img class="lib-cover" src="${esc(hero.image)}" alt="">` : ''}
       <div class="lib-txt"><div class="lib-title">${title(hero)}</div>
       <div class="sub"><span>${from(hero)}</span>${reading(hero) ? '' : `<span>${left}</span>`}</div>${reading(hero) ? `<div class="lib-prog">${bar(hero)}<span>${left}</span></div>` : ''}
-      <button class="hero-go">${reading(hero) ? 'Devam et' : 'Oku'}</button></div></div>` : '');
+      <button class="hero-go">${reading(hero) ? 'Continue' : 'Read'}</button></div></div>` : '');
   // tek liste: önce okunacaklar, sonra bitenler
   const rest = list.filter((a) => a !== hero && !done(a)).concat(list.filter(done));
-  $('#libList').innerHTML = !list.length ? emptyHTML({ ico: 'article', title: 'Kütüphanen boş', text: 'Chrome’da bir sayfayı ⋮ → Paylaş → <b>Lens</b> ile gönder, alttaki + düğmesiyle link yapıştır ya da EPUB kitap aç, istersen Keşfet’ten bir yazı seç.',
-      action: actionHTML({ label: 'Keşfet’e göz at', ico: 'read', id: 'emptyDisc' }) })
+  $('#libList').innerHTML = !list.length ? emptyHTML({ ico: 'article', title: 'Your library is empty', text: 'Send a page from Chrome with ⋮ → Share → <b>Lens</b>, use the + button below to paste a link or open an EPUB book, or pick an article in Discover.',
+      action: actionHTML({ label: 'Browse Discover', ico: 'read', id: 'emptyDisc' }) })
     : rest.map(itemHTML).join('');
 }
 
@@ -601,23 +603,23 @@ function readerTextFn(a) {
 function renderArticle() {
   const a = rd.art;
   if (a.kind === 'book') return bookRender();
-  const date = a.published && !isNaN(Date.parse(a.published)) ? new Date(a.published).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const date = a.published && !isNaN(Date.parse(a.published)) ? new Date(a.published).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   const textHTML = readerTextFn(a);
   const tnorm = (s) => String(s || '').toLowerCase().replace(/\W+/g, ' ').trim();
   const parts = a.blocks.map((bl, b) => {
     if (bl.t === 'h' && b < 3 && tnorm(bl.text) === tnorm(a.title)) return ''; // başlığın içerikteki kopyası
     if (bl.t === 'img') return `<img class="r-img" src="${esc(bl.src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`;
     const tag = { h: 'h2', li: 'li', q: 'blockquote', cap: 'p', p: 'p' }[bl.t] || 'p';
-    const tr = a.trans?.[b] && a.showTr?.[b] ? `<div class="r-tr" data-trof="${b}"><span class="r-tr-l">Türkçe</span>${esc(a.trans[b])}</div>` : '';
+    const tr = a.trans?.[b] && a.showTr?.[b] ? `<div class="r-tr" data-trof="${b}"><span class="r-tr-l">Turkish</span>${esc(a.trans[b])}</div>` : '';
     return `<${tag} class="rb rb-${bl.t}" data-block="${b}">${textHTML(bl.text, b)}</${tag}>${tr}`;
   });
   if (a.tweet) { // tweet: X'teki görünümüyle, kelimelere dokunulabilir
     const body = a.blocks.map((bl, b) => {
-      const tr = a.trans?.[b] && a.showTr?.[b] ? `<div class="r-tr" data-trof="${b}"><span class="r-tr-l">Türkçe</span>${esc(a.trans[b])}</div>` : '';
+      const tr = a.trans?.[b] && a.showTr?.[b] ? `<div class="r-tr" data-trof="${b}"><span class="r-tr-l">Turkish</span>${esc(a.trans[b])}</div>` : '';
       return `<span class="rb" data-block="${b}">${textHTML(bl.text, b)}</span>${tr}`;
     }).join('\n\n');
     $('#readerBody').innerHTML = `<div class="r-tweet">${tweetHTML(a.tweet, body)}</div>
-      <p class="sub r-tw-hint">Bir kelimeye dokun: anlamı, telaffuzu ve sözlükler açılır.</p>
+      <p class="sub r-tw-hint">Tap a word to see its meaning, pronunciation and dictionaries.</p>
       <section class="r-sum r-ph" id="rPh"${phrasesHTML(a) ? '' : ' hidden'}>${phrasesHTML(a)}</section>
       <section class="r-sum" id="rSum">${endSummaryHTML(a)}</section>`;
     if (rd.sel) markSelection();
@@ -630,14 +632,14 @@ function renderArticle() {
   $('#readerBody').innerHTML = `
     ${cover ? `<div class="r-hero"><img src="${esc(cover)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove(); readerBarTone()"></div>` : ''}
     <header class="r-head">
-      <div class="r-meta">${esc(a.site)}${date ? ' · ' + esc(date) : ''} · ${a.minutes} dk</div>
+      <div class="r-meta">${esc(a.site)}${date ? ' · ' + esc(date) : ''} · ${a.minutes} min</div>
       <h1 class="r-title">${textHTML(a.title = cleanTitle(a.title), -1)}</h1>
       ${a.byline ? `<div class="r-meta">${esc(a.byline)}</div>` : ''}
     </header>
     <div class="r-text">${parts.join('')}</div>
     <section class="r-sum r-ph" id="rPh"${phrasesHTML(a) ? '' : ' hidden'}>${phrasesHTML(a)}</section>
     <section class="r-sum" id="rSum">${endSummaryHTML(a)}</section>
-    <footer class="r-end">${a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener">Orijinal sayfa ${icon('external', 14)}</a>` : ''}</footer>`;
+    <footer class="r-end">${a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener">Original page ${icon('external', 14)}</a>` : ''}</footer>`;
   if (rd.sel) markSelection();
   readerBarTone();
 }
@@ -713,20 +715,20 @@ async function openSheet() {
     <div class="sh-grip"></div>
     <div class="sh-top">
       <div class="sh-term">${esc(term)}</div>
-      <button class="speak" data-speak="${esc(term)}" aria-label="Sesli oku">${icon('speak', 18)}</button>
-      <button class="sh-x icon-btn" id="shClose" aria-label="Kapat">${icon('close', 20)}</button>
+      <button class="speak" data-speak="${esc(term)}" aria-label="Read aloud">${icon('speak', 18)}</button>
+      <button class="sh-x icon-btn" id="shClose" aria-label="Close">${icon('close', 20)}</button>
     </div>
     ${single ? oxBadgeHTML(term, ox) : ''}
     ${inCards ? seenPlacesHTML(inCards) : ''}
-    ${(() => { const ph = phraseAtSelection(); return ph ? `<button class="ph-chip" id="shPh">${icon('phrase', 16)}<span>Kalıbın parçası: <b>${esc(ph.p.base)}</b>${ph.p.meaning_tr ? ' — ' + esc(ph.p.meaning_tr) : ''}</span></button>` : ''; })()}
+    ${(() => { const ph = phraseAtSelection(); return ph ? `<button class="ph-chip" id="shPh">${icon('phrase', 16)}<span>Part of a phrase: <b>${esc(ph.p.base)}</b>${ph.p.meaning_tr ? ' — ' + esc(ph.p.meaning_tr) : ''}</span></button>` : ''; })()}
     <div class="sub sh-ipa"></div>
-    <div id="shBody" class="sh-body"><div class="sub">${settings.apiKey ? 'Anlam getiriliyor…' : 'Anlam için Ayarlar’dan Gemini anahtarı ekle.'}</div></div>
+    <div id="shBody" class="sh-body"><div class="sub">${settings.apiKey ? 'Getting the meaning…' : 'Add a Gemini key in Settings to see meanings.'}</div></div>
     <div class="sh-actions">
-      <button class="primary act${inCards ? ' have' : ''}" id="shAdd">${inCards ? icon('check', 18) + '<span>Kartlarında</span>' : icon('plus', 18) + '<span>Kartlara ekle</span>'}</button>
-      <button class="ghost act${rd.extend ? ' on' : ''}" id="shExt">${icon('phrase', 18)}<span>Kalıp seç</span></button>
-      <button class="ghost act" id="shDictBtn">${icon('dict', 18)}<span>Sözlük</span></button>
-      <button class="ghost act" id="shTr">${icon('translate', 18)}<span>Paragrafı çevir</span></button>
-      <button class="ghost act" id="shRead">${icon('play', 18)}<span>Paragrafı dinle</span></button>
+      <button class="primary act${inCards ? ' have' : ''}" id="shAdd">${inCards ? icon('check', 18) + '<span>In your cards</span>' : icon('plus', 18) + '<span>Add to cards</span>'}</button>
+      <button class="ghost act${rd.extend ? ' on' : ''}" id="shExt">${icon('phrase', 18)}<span>Select phrase</span></button>
+      <button class="ghost act" id="shDictBtn">${icon('dict', 18)}<span>Dictionary</span></button>
+      <button class="ghost act" id="shTr">${icon('translate', 18)}<span>Translate paragraph</span></button>
+      <button class="ghost act" id="shRead">${icon('play', 18)}<span>Listen to paragraph</span></button>
     </div>
     <div id="shDict" class="sh-dict" hidden></div>`;
   if (rd.art?.kind === 'book') requestAnimationFrame(bookLift);
@@ -742,9 +744,9 @@ async function openSheet() {
     if (ai.ipa && $('.sh-ipa')) $('.sh-ipa').textContent = ai.ipa;
     $('#shBody').innerHTML = `
       <div class="meaning">${esc(ai.meaning_tr)}</div>
-      ${ai.pos ? `<div class="sub">${esc(ai.pos)}${ai.type && ai.type !== 'word' ? ' · ' + esc(typeLabel(ai.type)) : ''}</div>` : ''}
+      ${ai.pos ? `<div class="sub">${esc(posEn(ai.pos))}${ai.type && ai.type !== 'word' ? ' · ' + esc(typeLabel(ai.type)) : ''}</div>` : ''}
       ${ai.explanation_tr ? `<p>${esc(ai.explanation_tr)}</p>` : ''}
-      ${ai.context_tr ? `<p class="sh-ctx"><span class="sub">Cümle:</span> ${esc(ai.context_tr)}</p>` : ''}`;
+      ${ai.context_tr ? `<p class="sh-ctx"><span class="sub">Sentence:</span> ${esc(ai.context_tr)}</p>` : ''}`;
   } catch (e) {
     const gt = 'https://translate.google.com/?sl=en&tl=tr&op=translate&text=' + encodeURIComponent(sentence);
     // kota doluysa en azından temel anlamı göster (ücretsiz çeviri + sözlük)
@@ -756,12 +758,12 @@ async function openSheet() {
       $('#shBody').innerHTML = `
         <div class="meaning">${esc(basic.meaning_tr)}</div>
         ${basic.pos ? `<div class="sub">${esc(basic.pos)}</div>` : ''}
-        ${basic.explanation_tr.startsWith('İngilizce') ? `<p>${esc(basic.explanation_tr.replace(/ \(Temel kart.*$/, ''))}</p>` : ''}
-        <div class="sub">Temel çeviri — ${esc(friendlyGeminiError(e))}</div>`;
+        ${basic.explanation_tr.startsWith('Definition') ? `<p>${esc(basic.explanation_tr.replace(/ \(Basic card.*$/, ''))}</p>` : ''}
+        <div class="sub">Basic translation. ${esc(friendlyGeminiError(e))}</div>`;
       return;
     }
     $('#shBody').innerHTML = `<div class="sub">${esc(friendlyGeminiError(e))}</div>
-      <a class="sub" href="${gt}" target="_blank" rel="noopener">Google Çeviri'de aç ${icon('external', 14)}</a>`;
+      <a class="sub" href="${gt}" target="_blank" rel="noopener">Open in Google Translate ${icon('external', 14)}</a>`;
   }
 }
 // "Aa" ve İçindekiler: kelime paneli gibi alttan açılır, metin üstte görünür kalır
@@ -775,7 +777,7 @@ function closePanels() {
   for (const id of ['#rPrefs', '#bkToc']) $(id).hidden = true;
   offBack('panel');
 }
-const panelHead = (t, extra = '') => `<div class="r-panel-h"><b>${t}</b>${extra}<button class="icon-btn" data-panel-close aria-label="Kapat">${icon('close', 20)}</button></div>`;
+const panelHead = (t, extra = '') => `<div class="r-panel-h"><b>${t}</b>${extra}<button class="icon-btn" data-panel-close aria-label="Close">${icon('close', 20)}</button></div>`;
 function closeSheet() {
   const sh = $('#sheet');
   if (!sh || sh.hidden) return;
@@ -795,7 +797,7 @@ async function addSelectionToCards() {
     dup.srs.due = Math.min(dup.srs.due, now());
     dup.seen = (dup.seen || 1) + 1;
     await saveCard(dup);
-    toast('Zaten vardı, tekrara öne alındı');
+    toast('Already in your cards. Moved up for review');
   } else {
     const ai = rd.cache.get(term.toLowerCase() + '|' + sentence) || null;
     await saveCard({
@@ -803,7 +805,7 @@ async function addSelectionToCards() {
       article: a.tweet ? null : { id: a.id, title: a.title, site: a.site },
       createdAt: now(), status: ai ? 'ready' : 'pending', ai, error: null, seen: 1, srs: SRS.fresh()
     });
-    toast('Kartlara eklendi');
+    toast('Added to cards');
     if (!ai) enrichPending();
   }
   refreshBadges();
@@ -814,18 +816,18 @@ async function addSelectionToCards() {
   markSelection();
   window.scrollTo(0, y);
   const btn = $('#shAdd');
-  if (btn) { btn.innerHTML = icon('check', 18) + '<span>Kartlarında</span>'; btn.classList.add('have'); motion(btn.firstElementChild, { scale: .3, opacity: 0 }, { duration: 320 }); }
+  if (btn) { btn.innerHTML = icon('check', 18) + '<span>In your cards</span>'; btn.classList.add('have'); motion(btn.firstElementChild, { scale: .3, opacity: 0 }, { duration: 320 }); }
 }
 
 async function translateBlock(b) {
   const a = rd.art;
-  if (b < 0) return toast('Başlık çevirisi için bir paragraftaki kelimeye dokun');
+  if (b < 0) return toast('To translate, tap a word inside a paragraph');
   a.showTr = a.showTr || {};
   if (a.trans?.[b]) {
     a.showTr[b] = !a.showTr[b];
   } else {
-    if (!settings.apiKey) return toast('Çeviri için Ayarlar’dan Gemini anahtarı ekle');
-    toast('Çevriliyor…', 4000);
+    if (!settings.apiKey) return toast('Add a Gemini key in Settings to translate');
+    toast('Translating…', 4000);
     try {
       a.trans = a.trans || {};
       a.trans[b] = await geminiTranslate(a.blocks[b].text);
@@ -851,7 +853,7 @@ async function geminiTranslate(text) {
 function readBlocksFrom(b) {
   stopReadAloud();
   if (!rd.art) return;
-  if (!('speechSynthesis' in window)) return toast('Bu tarayıcıda sesli okuma yok');
+  if (!('speechSynthesis' in window)) return toast('This browser can’t read aloud');
   rd.reading = true;
   $('#rListen').innerHTML = icon('stop', 22);
   const step = (i) => {
@@ -891,15 +893,15 @@ function firstVisibleBlock() {
 function renderPrefs() {
   const p = $('#rPrefs');
   const sizes = [15, 16, 17, 18, 20, 22];
-  const looks = [['sans', 'Orijinale yakın'], ['serif', 'Kitap']];
-  p.innerHTML = panelHead('Yazı ayarları') + (rd.art?.kind === 'book' ? bookPrefsHTML(sizes) : `
-    <div class="pref"><span>Görünüm</span><div class="seg">${looks.map(([k, l]) => `<button data-font="${k}" class="${readPrefs.font === k ? 'on' : ''}"${k === 'serif' ? ' style="font-family:Georgia,serif"' : ''}>${l}</button>`).join('')}</div></div>
-    <div class="pref"><span>Boyut</span><div class="seg">${sizes.map((s) => `<button data-size="${s}" class="${readPrefs.size === s ? 'on' : ''}" style="font-size:${Math.round(s * 0.75)}px">A</button>`).join('')}</div></div>
-    <div class="pref"><span>Tema</span><div class="seg">
-      ${[['auto', 'Oto'], ['light', 'Açık'], ['sepia', 'Sepya'], ['dark', 'Koyu']].map(([k, l]) => `<button data-theme="${k}" class="${readPrefs.theme === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-    <div class="pref"><span>Oxford vurgusu</span><div class="seg">
-      ${[[0, 'Kapalı'], [1, 'Hepsi'], [2, 'A2+'], [3, 'B1+'], [4, 'B2+'], [5, 'C1']].map(([k, l]) => `<button data-ox="${k}" class="${readPrefs.ox === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-    <div class="legend"><span class="w ox l3">altı çizili</span> Oxford listesinde, seçtiğin seviye ve üstü · <span class="w kn">turuncu</span> kartlarında var</div>`);
+  const looks = [['sans', 'Original'], ['serif', 'Book']];
+  p.innerHTML = panelHead('Text settings') + (rd.art?.kind === 'book' ? bookPrefsHTML(sizes) : `
+    <div class="pref"><span>Style</span><div class="seg">${looks.map(([k, l]) => `<button data-font="${k}" class="${readPrefs.font === k ? 'on' : ''}"${k === 'serif' ? ' style="font-family:Georgia,serif"' : ''}>${l}</button>`).join('')}</div></div>
+    <div class="pref"><span>Size</span><div class="seg">${sizes.map((s) => `<button data-size="${s}" class="${readPrefs.size === s ? 'on' : ''}" style="font-size:${Math.round(s * 0.75)}px">A</button>`).join('')}</div></div>
+    <div class="pref"><span>Theme</span><div class="seg">
+      ${[['auto', 'Auto'], ['light', 'Light'], ['sepia', 'Sepia'], ['dark', 'Dark']].map(([k, l]) => `<button data-theme="${k}" class="${readPrefs.theme === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    <div class="pref"><span>Oxford highlight</span><div class="seg">
+      ${[[0, 'Off'], [1, 'All'], [2, 'A2+'], [3, 'B1+'], [4, 'B2+'], [5, 'C1']].map(([k, l]) => `<button data-ox="${k}" class="${readPrefs.ox === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    <div class="legend"><span class="w ox l3">underlined</span> in the Oxford list, at your chosen level or above · <span class="w kn">orange</span> in your cards</div>`);
 }
 
 function bindReader() {
@@ -950,7 +952,7 @@ function bindReader() {
     if (e.target.closest('#shExt')) {
       rd.extend = !rd.extend;
       e.target.closest('#shExt').classList.toggle('on', rd.extend);
-      if (rd.extend) toast('Kalıbın son kelimesine dokun');
+      if (rd.extend) toast('Tap the last word of the phrase');
       return;
     }
     if (e.target.closest('#shTr')) return rd.sel && translateBlock(rd.sel.b);
@@ -1013,7 +1015,7 @@ function bindReader() {
     for (const id of ids) await DB.del(id, 'articles');
     return async () => { for (const a of gone) await DB.put(a, 'articles'); if (currentView === 'read') renderLibrary(); else await loadArticles(); };
   };
-  for (const box of ['#libList', '#readTop']) bindHold($(box), '[data-open]', (el) => el.dataset.open, { noun: 'yazı', del: delArticles, render: renderLibrary });
+  for (const box of ['#libList', '#readTop']) bindHold($(box), '[data-open]', (el) => el.dataset.open, { noun: 'item', del: delArticles, render: renderLibrary });
   // "Link ekle": link kutusu yalnız istenince açılır
   $('#libAddBtn').addEventListener('click', () => {
     const box = $('.lib-add');
@@ -1023,7 +1025,7 @@ function bindReader() {
   $('#libGo').addEventListener('click', () => {
     const v = $('#libUrl').value.trim();
     const m = v.match(/https?:\/\/\S+/);
-    if (!m) return toast('Geçerli bir link yapıştır');
+    if (!m) return toast('Paste a valid link');
     $('#libUrl').value = '';
     $('.lib-add').classList.remove('open');
     importArticle(m[0]);

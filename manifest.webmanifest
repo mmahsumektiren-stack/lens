@@ -1,8 +1,8 @@
 {
   "name": "Lens Capture",
   "short_name": "Lens",
-  "description": "Gördüğün İngilizce kelime ve kalıpları tek dokunuşla yakala, AI kartıyla öğren.",
-  "lang": "tr",
+  "description": "Capture English words and phrases you come across and learn them with AI cards.",
+  "lang": "en",
   "start_url": "./?source=pwa",
   "scope": "./",
   "display": "standalone",
@@ -31,7 +31,7 @@
   ],
   "shortcuts": [
     {
-      "name": "Tekrar",
+      "name": "Review",
       "url": "./?view=review",
       "icons": [
         {
@@ -41,7 +41,7 @@
       ]
     },
     {
-      "name": "Panodan ekle",
+      "name": "Add from clipboard",
       "url": "./?view=add&paste=1",
       "icons": [
         {

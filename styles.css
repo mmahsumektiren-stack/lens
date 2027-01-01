@@ -720,7 +720,7 @@ body:has(#view-read:not([hidden]) #readTop:not([hidden]) .hero) .top { color: #f
 #cardList .item { position: relative; } #cardList .item + .item::before { content: ''; position: absolute; z-index: 1; top: 0; left: 88px; right: 0; height: 1px; background: var(--line); }
 .lvt { background: radial-gradient(120% 120% at 25% 0, color-mix(in srgb, var(--lv) 72%, #fff), var(--lv) 55%); }
 /* yedi düğme telefona sığar, "Kalıp" yarım kalmaz */
-#levelBar { gap: 5px; } #levelBar .chip { flex: 1 1 42px; min-width: 40px; padding: 0 4px; font-size: 16px; } #levelBar .chip:is(:first-child, :last-child) { flex-basis: 58px; }
+#levelBar { gap: 5px; } #levelBar .chip { flex: 1 1 42px; min-width: 40px; padding: 0 4px; font-size: 16px; } #levelBar .chip:first-child { flex-basis: 52px; } #levelBar .chip:last-child { flex: 0 0 76px; }
 /* açık kartın gövdesi: büyük asıl cümle, altında beyaz kutularda küçük yazılar */
 .cv { scrollbar-width: none; } .cv::-webkit-scrollbar { display: none; }
 .cv .src .tw-text, .cv .src .ctx, .card .tw-text, .card > .ctx { font: 600 25px/1.34 var(--head); letter-spacing: -.018em; }

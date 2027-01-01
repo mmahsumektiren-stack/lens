@@ -44,11 +44,11 @@ async function redditPostPath(url) {
       const m = String((j.data || j).url || '').match(/\/r\/[^/]+\/comments\/[a-z0-9]+[^?#]*/i);
       if (m) return m[0].replace(/\/+$/, '');
     } catch {}
-    const err = new Error('paylaş bağlantısı çözülemedi');
+    const err = new Error('couldn’t resolve the share link');
     err.shareLink = true;
     throw err;
   }
-  throw new Error('gönderi adresi değil');
+  throw new Error('not a post address');
 }
 function decodeEntities(s) {
   const t = document.createElement('textarea');
@@ -64,10 +64,10 @@ async function fetchReddit(url) {
       const r = await fetchWithTimeout(base + path + (base.includes('api.') ? '?raw_json=1&limit=40&sort=top' : qs), { headers: { Accept: 'application/json' } }, 15000);
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const j = await r.json();
-      if (!Array.isArray(j) || !j[0]?.data?.children?.[0]) throw new Error('beklenmeyen yanıt');
+      if (!Array.isArray(j) || !j[0]?.data?.children?.[0]) throw new Error('unexpected response');
       return { j, path };
     } catch (e) {
-      errs.push(base.replace('https://', '') + ': ' + (e.message || 'erişilemedi'));
+      errs.push(base.replace('https://', '') + ': ' + (e.message || 'unreachable'));
     }
   }
   throw new Error(errs.join(' · '));
@@ -78,7 +78,7 @@ function redditToArticle(j, path) {
   const sub = p.subreddit_name_prefixed || ('r/' + (p.subreddit || ''));
   if (p.is_self && p.selftext) blocks.push(...markdownToBlocks(decodeEntities(p.selftext)));
   if (!p.is_self && p.url && !/reddit\.com|redd\.it/.test(p.url)) {
-    blocks.push({ t: 'p', text: 'Bu gönderi bir bağlantı paylaşıyor: ' + p.url });
+    blocks.push({ t: 'p', text: 'This post shares a link: ' + p.url });
   }
   const img = p.preview?.images?.[0]?.source?.url ? decodeEntities(p.preview.images[0].source.url) : '';
   if (img && /\.(jpe?g|png|webp|gif)/i.test(img)) blocks.unshift({ t: 'img', src: img });
@@ -86,23 +86,23 @@ function redditToArticle(j, path) {
     .filter((c) => c.kind === 't1' && c.data && c.data.body && !c.data.stickied && c.data.author !== 'AutoModerator' && !/^\[(deleted|removed)\]$/.test(c.data.body))
     .slice(0, 15);
   if (comments.length) {
-    blocks.push({ t: 'h', text: 'En iyi yorumlar' });
+    blocks.push({ t: 'h', text: 'Top comments' });
     for (const c of comments) {
       const d = c.data;
-      blocks.push({ t: 'cap', text: `u/${d.author}` + (d.score != null ? ` · ${d.score} puan` : '') });
+      blocks.push({ t: 'cap', text: `u/${d.author}` + (d.score != null ? ` · ${plural(d.score, 'point')}` : '') });
       blocks.push(...markdownToBlocks(decodeEntities(d.body)).filter((b) => b.t !== 'img'));
       // en çok beğenilen ilk yanıt
       const rep = (d.replies?.data?.children || []).find((x) => x.kind === 't1' && x.data?.body && x.data.score > 1);
       if (rep) {
-        blocks.push({ t: 'cap', text: `↳ u/${rep.data.author}` + (rep.data.score != null ? ` · ${rep.data.score} puan` : '') });
+        blocks.push({ t: 'cap', text: `↳ u/${rep.data.author}` + (rep.data.score != null ? ` · ${plural(rep.data.score, 'point')}` : '') });
         blocks.push(...markdownToBlocks(decodeEntities(rep.data.body)).filter((b) => b.t !== 'img').map((b) => ({ ...b, t: b.t === 'p' ? 'q' : b.t })));
       }
     }
   }
   // üstte gönderinin puanı, yorum sayısı ve etiketi (Reddit'teki gibi)
   const stats = [
-    p.score != null ? `⬆ ${p.score} puan` : '',
-    p.num_comments != null ? `💬 ${p.num_comments} yorum` : '',
+    p.score != null ? `⬆ ${plural(p.score, 'point')}` : '',
+    p.num_comments != null ? `💬 ${plural(p.num_comments, 'comment')}` : '',
     p.link_flair_text ? decodeEntities(p.link_flair_text) : ''
   ].filter(Boolean).join(' · ');
   if (stats) blocks.unshift({ t: 'cap', text: stats });

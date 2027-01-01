@@ -22,7 +22,7 @@ with sync_playwright() as p:
     rows=lambda: pg.eval_on_selector_all('#cardList .item','e=>e.map(x=>x.dataset.id).join("")')
     # Oku: yarım yazı büyük kartta, listede tekrarlanmaz; bekleyen tekrar düğmesi
     assert pg.get_attribute('.hero','data-open')=='A1' and pg.locator('#libList [data-open]').count()==1
-    assert '3 dk kaldı' in pg.inner_text('.hero') and pg.inner_text('.tab-bar b')=='2'
+    assert '3 min left' in pg.inner_text('.hero') and pg.inner_text('.tab-bar b')=='2'
     pg.click('#paneDiscBtn'); assert pg.is_hidden('#readTop'); pg.click('#paneLibBtn'); assert pg.is_visible('#readTop')
     # seviye süzgeci: close'un B2 satırı da sayılır, kutuda o seviye yazar
     pg.click('.tabs [data-view=list]'); assert rows()=='rdoc', rows()
@@ -43,8 +43,8 @@ with sync_playwright() as p:
     pg.go_back(); pg.wait_for_timeout(300); assert pg.is_visible('#cardView') and pg.evaluate('openCard')=='r'
     pg.go_back(); pg.wait_for_timeout(300); assert pg.is_hidden('#cardView') and pg.evaluate('currentView')=='list'
     # basılı tut: seç, açılmasın; ikinciyi dokunarak ekle; vazgeç; sonra sil
-    hold(pg,'.item[data-id=o] .head'); assert pg.is_hidden('#cardView') and pg.is_hidden('.tabs') and '1 kart' in pg.inner_text('#selBar')
-    pg.click('.item[data-id=c] .head'); assert '2 kart' in pg.inner_text('#selBar') and pg.is_hidden('#cardView')
+    hold(pg,'.item[data-id=o] .head'); assert pg.is_hidden('#cardView') and pg.is_hidden('.tabs') and '1 card' in pg.inner_text('#selBar')
+    pg.click('.item[data-id=c] .head'); assert '2 cards' in pg.inner_text('#selBar') and pg.is_hidden('#cardView')
     pg.click('[data-sel=no]'); assert rows()=='rdoc' and pg.is_visible('.tabs') and pg.locator('.item.sel').count()==0
     hold(pg,'.item[data-id=o] .head'); pg.click('[data-sel=del]'); pg.wait_for_timeout(200)
     assert rows()=='rdc' and pg.evaluate("DB.all().then(a=>a.length)")==3
@@ -56,9 +56,9 @@ with sync_playwright() as p:
     pg.click('#revealBtn'); pg.click('[data-grade="3"]'); pg.wait_for_timeout(200); assert '2 / 2' in pg.inner_text('.rv-bar') and pg.locator('.rv-photo').count()==0
     pg.click('#rvUndo'); pg.wait_for_timeout(200); assert '1 / 2' in pg.inner_text('.rv-bar') and pg.evaluate("JSON.stringify(cards.find(c=>c.id=='r').srs)")==before
     for _ in range(2): pg.click('#revealBtn'); pg.click('[data-grade="2"]'); pg.wait_for_timeout(200)
-    assert pg.is_visible('.tabs') and 'Şimdilik' in pg.inner_text('#reviewArea')
+    assert pg.is_visible('.tabs') and 'All done' in pg.inner_text('#reviewArea')
     # yazıyı basılı tutup sil
-    pg.click('.tabs [data-view=read]'); pg.wait_for_timeout(300); hold(pg,'#libList [data-open=A2]'); assert '1 yazı' in pg.inner_text('#selBar')
+    pg.click('.tabs [data-view=read]'); pg.wait_for_timeout(300); hold(pg,'#libList [data-open=A2]'); assert '1 item' in pg.inner_text('#selBar')
     pg.click('[data-sel=del]'); pg.wait_for_timeout(300); assert pg.locator('[data-open=A2]').count()==0 and pg.locator('.hero').count()==1
     # yazı ve kart silmeyi geri al
     pg.click('#toast button'); pg.wait_for_timeout(300); assert pg.locator('[data-open=A2]').count()==1 and pg.evaluate("DB.all('articles').then(a=>a.length)")==2

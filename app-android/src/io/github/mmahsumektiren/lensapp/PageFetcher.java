@@ -78,24 +78,24 @@ final class PageFetcher {
             @Override
             public void onReceivedError(WebView v, WebResourceRequest r, android.webkit.WebResourceError e) {
                 // internet yok / adres bulunamadı: tarayıcının hata sayfasını yazı sanma
-                if (r.isForMainFrame()) finish(null, "sayfaya ulaşılamadı (" + e.getDescription() + ")");
+                if (r.isForMainFrame()) finish(null, "couldn’t reach the page (" + e.getDescription() + ")");
             }
 
             @Override
             public void onReceivedSslError(WebView v, SslErrorHandler handler, SslError e) {
                 handler.cancel();
-                if (e.getUrl() != null && e.getUrl().equals(v.getUrl())) finish(null, "güvenli bağlantı kurulamadı");
+                if (e.getUrl() != null && e.getUrl().equals(v.getUrl())) finish(null, "couldn’t make a secure connection");
             }
 
             @Override
             public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
-                finish(null, "tarayıcı kapandı");
+                finish(null, "the browser closed");
                 return true;
             }
         });
         startedAt = System.currentTimeMillis();
         web.loadUrl(url);
-        h.postDelayed(() -> finish(null, "sayfa 30 sn'de açılmadı"), GIVE_UP_MS);
+        h.postDelayed(() -> finish(null, "the page didn’t open within 30 seconds"), GIVE_UP_MS);
     }
 
     private void schedule(long ms) {
@@ -128,7 +128,7 @@ final class PageFetcher {
         try {
             lib = Assets.text(act, "www/readability.js") + "\n;\n" + Assets.text(act, "www/page-extract.js");
         } catch (Exception e) {
-            finish(null, "Readability yüklenemedi");
+            finish(null, "couldn’t load Readability");
             return;
         }
         String js = "(function(){try{" + lib
@@ -137,12 +137,12 @@ final class PageFetcher {
         web.evaluateJavascript(js, v -> {
             try {
                 JSONObject a = new JSONObject(unquote(v));
-                if (a.has("error")) { finish(null, "yazı çıkarılamadı: " + a.optString("error")); return; }
+                if (a.has("error")) { finish(null, "couldn’t extract the article: " + a.optString("error")); return; }
                 JSONArray blocks = a.optJSONArray("blocks");
-                if (blocks == null || blocks.length() == 0) { finish(null, "sayfada yazı bulunamadı"); return; }
+                if (blocks == null || blocks.length() == 0) { finish(null, "no article found on the page"); return; }
                 finish(a.toString(), null);
             } catch (Exception e) {
-                finish(null, "sonuç okunamadı");
+                finish(null, "couldn’t read the result");
             }
         });
     }

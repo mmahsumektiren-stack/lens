@@ -169,7 +169,7 @@ with sync_playwright() as p:
     # bölüm sonu → sonraki bölüm
     n = state(pg)['n']
     pg.evaluate("bookGo(bk.n - 1, false)")
-    assert pg.is_visible('#bkNext') and 'baktığın 1 kelime' in pg.inner_text('#rSum') and 'give up' in pg.inner_text('#rPh'), pg.inner_text('.bk-end')
+    assert pg.is_visible('#bkNext') and '1 word you looked up' in pg.inner_text('#rSum') and 'give up' in pg.inner_text('#rPh'), pg.inner_text('.bk-end')
     pg.screenshot(path=f'{OUT}/book-end.png')
     pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(300)
     s = state(pg); assert s['ch'] == 2 and s['page'] == 0, s
@@ -197,7 +197,7 @@ with sync_playwright() as p:
     # geri → kütüphane; yeniden açınca kaldığı yerden
     pg.click('#rBack')
     pg.wait_for_selector('#view-read:not([hidden]) .lib-item.done')
-    assert 'bitti' in pg.inner_text('#libList')
+    assert 'finished' in pg.inner_text('#libList')
     pg.screenshot(path=f'{OUT}/book-lib.png')
     pg.reload()
     pg.wait_for_selector('[data-open]')
@@ -207,7 +207,7 @@ with sync_playwright() as p:
     # aynı kitap tekrar eklenmez
     pg.click('#rBack'); pg.wait_for_selector('#view-read:not([hidden])')
     pg.set_input_files('#bookFile', E3)
-    pg.wait_for_function("document.querySelector('#toast').textContent.includes('zaten')")
+    pg.wait_for_function("document.querySelector('#toast').textContent.includes('already')")
     assert pg.evaluate("articles.filter(a => a.kind === 'book').length") == 1
 
     # EPUB2 (ncx, tek dosyada çapa ile bölümler)

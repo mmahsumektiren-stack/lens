@@ -37,7 +37,7 @@ if (window.LensNative) window.lensNative = (() => {
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
     async readText() { // Android panoyu ancak pencere öndeyken verir
       for (let i = 0; i < 20 && !N.hasFocus(); i++) await sleep(100);
-      if (!N.hasFocus()) throw new Error('pencere önde değil');
+      if (!N.hasFocus()) throw new Error('window is not in front');
       return N.clipText();
     }
   } });
@@ -60,7 +60,7 @@ if (window.LensNative) window.lensNative = (() => {
     const STEP = 3 * 256 * 1024; // 3'ün katı: parçalar arka arkaya çözülebilsin
     for (let i = 0; good && i < blob.size; i += STEP) good = N.saveChunk(await b64(blob.slice(i, i + STEP)));
     good = good && N.saveEnd();
-    toast(good ? 'İndirilenler klasörüne kaydedildi' : 'Dosya kaydedilemedi', 4000);
+    toast(good ? 'Saved to Downloads' : 'Couldn’t save the file', 4000);
     return good;
   };
 
@@ -106,18 +106,18 @@ if (window.LensNative) window.lensNative = (() => {
 
   /* ----- yazılar: tarayıcıya özel anlatımlar ----- */
   function appTexts() {
-    SVC_NAMES.telefon = 'Telefonda açma';
+    SVC_NAMES.telefon = 'Opening on phone';
     SVC_NAMES['reddit-telefon'] = 'Reddit';
     const g = document.createElement('div');
     g.className = 'group';
-    g.innerHTML = `<div class="sec-head"><h2>Uygulama</h2></div><div class="panel">
-      <div class="sub" id="appVer">Sürüm ${esc(N.versionName())}</div>
-      <button id="appUpd" class="ghost">Güncellemeyi denetle</button>
-      <button id="appTile" class="ghost">Hızlı ayarlara Lens kutucuğu ekle</button>
-      <p class="hint">Kutucuk, kopyaladığın metni Lens’te açar. Başka uygulamalarda metni seçince menüde, paylaşınca listede de <b>Lens</b> görünür.</p>
+    g.innerHTML = `<div class="sec-head"><h2>App</h2></div><div class="panel">
+      <div class="sub" id="appVer">Version ${esc(N.versionName())}</div>
+      <button id="appUpd" class="ghost">Check for updates</button>
+      <button id="appTile" class="ghost">Add Lens tile to Quick Settings</button>
+      <p class="hint">The tile opens copied text in Lens. <b>Lens</b> also appears in the menu when you select text in other apps, and in the share list.</p>
     </div>`;
     $('#view-settings').prepend(g);
-    $('#appTile').onclick = () => { if (!N.addTile()) toast('Hızlı ayarları aç → düzenle → Lens kutucuğunu sürükle', 4000); };
+    $('#appTile').onclick = () => { if (!N.addTile()) toast('Open Quick Settings → edit → drag in the Lens tile', 4000); };
     $('#appUpd').onclick = () => (update ? installUpdate() : checkUpdate(true));
   }
 
@@ -131,23 +131,23 @@ if (window.LensNative) window.lensNative = (() => {
       store.set('updCheck', now());
       if (v.code > v.current) {
         update = v;
-        $('#appVer').textContent = `Sürüm ${N.versionName()} · yeni sürüm: ${v.name}`;
-        $('#appUpd').textContent = 'Güncelle';
+        $('#appVer').textContent = `Version ${N.versionName()} · new version: ${v.name}`;
+        $('#appUpd').textContent = 'Update';
         $('#appUpd').className = 'primary';
-        if (loud) installUpdate(true); else toast('Yeni sürüm var: Ayarlar → Güncelle', 5000);
-      } else if (loud) toast('Lens güncel');
+        if (loud) installUpdate(true); else toast('New version available: Settings → Update', 5000);
+      } else if (loud) toast('Lens is up to date');
     } catch (e) {
-      if (loud) toast('Denetlenemedi: ' + e.message, 4000);
+      if (loud) toast('Couldn’t check: ' + e.message, 4000);
     } finally { busy = false; }
   }
   async function installUpdate(force) {
     if (busy && !force) return;
     busy = true;
     $('#appUpd').disabled = true;
-    $('#appUpd').textContent = 'İndiriliyor…';
-    try { await ask((id) => N.installUpdate(id)); } catch (e) { toast('Güncelleme indirilemedi: ' + e.message, 5000); }
+    $('#appUpd').textContent = 'Downloading…';
+    try { await ask((id) => N.installUpdate(id)); } catch (e) { toast('Couldn’t download the update: ' + e.message, 5000); }
     $('#appUpd').disabled = false;
-    $('#appUpd').textContent = 'Güncelle';
+    $('#appUpd').textContent = 'Update';
     busy = false;
   }
 
@@ -189,10 +189,10 @@ if (window.LensNative) window.lensNative = (() => {
     fetchReddit: (url) => ask((id) => N.fetchReddit(id, url)),
     fetchPage: async (url) => JSON.parse(await ask((id) => N.fetchPage(id, url), () => {
       const p = document.querySelector('#readerBody .r-loading p');
-      if (p) p.textContent = 'Site doğrulama yapıyor, bekleniyor…';
+      if (p) p.textContent = 'The site is running a check, waiting…';
     })),
     /* Java çağırır */
-    tile: (ok) => toast(ok ? 'Kutucuk eklendi: kopyala → paneli aşağı çek → Lens' : 'Hızlı ayarları aç → düzenle → Lens kutucuğunu sürükle', 5000),
+    tile: (ok) => toast(ok ? 'Tile added: copy text → pull down the panel → Lens' : 'Open Quick Settings → edit → drag in the Lens tile', 5000),
     say: (m) => toast(m, 5000),
     insets, haptic,
     launch,
@@ -212,7 +212,7 @@ if (window.LensNative) window.lensNative = (() => {
       queue = [];
       if (u.onerror) u.onerror({ type: 'error', error: 'synthesis-failed' });
       stopReadAloud();
-      toast('Telefonda İngilizce ses bulunamadı (Ayarlar → Metin okuma)', 4000);
+      toast('No English voice found on the phone (Settings → Text-to-speech)', 4000);
     },
     // geri tuşu: açık panel → kart → seçim → okuyucu → diğer sekmeler → Oku. false: uygulama arka plana geçsin
     back() {

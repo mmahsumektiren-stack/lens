@@ -333,7 +333,7 @@ public class MainActivity extends Activity {
     /* ---------- sayfa / Reddit getirme ---------- */
     void fetchPage(String id, String url) {
         if (isDestroyed()) return;
-        if (!url.startsWith("http://") && !url.startsWith("https://")) { done(id, null, "adres geçersiz"); return; }
+        if (!url.startsWith("http://") && !url.startsWith("https://")) { done(id, null, "invalid address"); return; }
         PageFetcher[] me = new PageFetcher[1];
         me[0] = new PageFetcher(this, root, () -> js("lensNative.checking(" + q(id) + ")"), (json, err) -> {
             fetchers.remove(me[0]);

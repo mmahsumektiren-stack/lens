@@ -73,12 +73,12 @@ with sync_playwright() as p:
     A.click('#rBack'); A.wait_for_selector('#view-read:not([hidden]) [data-open]')
     seed(A, CARDS, [ART], {**STORE, **TRANSIENT})
     settings_tab(A)
-    assert 'Gemini anahtarın' in A.inner_text('#view-settings')
+    assert 'your Gemini key' in A.inner_text('#view-settings')
     A.locator('#exportBtn').scroll_into_view_if_needed()
     A.screenshot(path=f'{OUT}/backup-settings.png')
     with A.expect_download() as dl: A.click('#exportBtn')
-    assert re.fullmatch(r'lens-yedek-\d{4}-\d\d-\d\d\.json', dl.value.suggested_filename), dl.value.suggested_filename
-    assert '2 kart, 1 yazı, 1 kitap' in A.inner_text('#toast'), A.inner_text('#toast')
+    assert re.fullmatch(r'lens-backup-\d{4}-\d\d-\d\d\.json', dl.value.suggested_filename), dl.value.suggested_filename
+    assert '2 cards, 1 article, 1 book' in A.inner_text('#toast'), A.inner_text('#toast')
     F = OUT + '/t-yedek.json'; dl.value.save_as(F)
     raw = open(F, 'rb').read(); bak = json.loads(raw)
     src = dump(A)
@@ -97,7 +97,7 @@ with sync_playwright() as p:
     # boş tarayıcı: veri birebir, ayarlar uygulanmış, kitap okunuyor
     B = context(b); settings_tab(B)
     msg = load(B, raw)
-    assert '2 kart, 1 yazı, 1 kitap içe aktarıldı' == msg, msg
+    assert '2 cards, 1 article, 1 book imported' == msg, msg
     B.screenshot(path=f'{OUT}/backup-imported.png')
     d = dump(B)
     for t in ('cards', 'articles'):
@@ -116,7 +116,7 @@ with sync_playwright() as p:
     B.click('#rBack')
     settings_tab(B)
     again = load(B, raw)  # aynı yedek ikinci kez: çoğalma yok
-    assert 'Yeni kayıt yok' in again, again
+    assert 'Nothing new' in again, again
     assert len(dump(B)['cards']) == 2 and len(dump(B)['articles']) == 2
 
     # birleştirme kuralları
@@ -136,7 +136,7 @@ with sync_playwright() as p:
     inc_a = [art('localNew', lastOpened=T + 5, title='yedek'), art('localOld', lastOpened=T + 5, title='yedek'), art('tie', lastOpened=T + 1, progress=.6), {'id': 'bozuk'}, art('kitap', kind='book')]
     msg = load(C, {'app': 'lens-capture', 'version': 2, 'cards': inc_c, 'articles': inc_a,
                    'store': {'apiKey': '', 'readSize': 19, 'aiCache': {'yedek|': {'meaning_tr': 'b'}}, 'lastClip': 'eski', 'modelBlocked': {'m': 9e15}}})
-    assert msg == '4 kart, 2 yazı, 0 kitap içe aktarıldı · 6 bozuk kayıt atlandı', msg
+    assert msg == '4 cards, 2 articles, 0 books imported · skipped 6 damaged entries', msg
     d = dump(C); cs, ar, st = d['cards'], d['articles'], d['store']
     assert set(cs) == {'new', 'ahead', 'behind', 'noai', 'eksik'} and cs['new'] == loc_c[0]
     assert cs['ahead']['srs'] == loc_c[1]['srs'] and cs['ahead']['seen'] == 4 and [x['aid'] for x in cs['ahead']['sightings']] == ['b', 'l'], cs['ahead']
@@ -151,19 +151,19 @@ with sync_playwright() as p:
     # bozuk / yabancı dosya: hiçbir şey değişmez
     before = dump(C)
     for bad in (raw[:len(raw) // 2], b'', b'null', b'"x"', b'{}', b'{"cards":"x"}', b'[1,2]', json.dumps({'cards': [{'id': 1}], 'store': {'readSize': 30}}).encode()):
-        assert load(C, bad, reloads=False) == 'Dosya okunamadı', bad[:30]
+        assert load(C, bad, reloads=False) == 'Couldn’t read the file', bad[:30]
     assert dump(C) == before
     # yazarken hata (yer bitti): işlem bütünüyle geri alınır
     C.evaluate("(() => { const o = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (r) { if (r.id === 'son') throw new DOMException('dolu', 'QuotaExceededError'); return o.apply(this, arguments); }; })()")
     msg = load(C, {'cards': [card('ilk', 'oar')], 'articles': [art('son')], 'store': {'readSize': 30}}, reloads=False)
-    C.wait_for_function("document.querySelector('#toast').textContent.includes('yer yetmedi')")
+    C.wait_for_function("document.querySelector('#toast').textContent.includes('Not enough space')")
     assert dump(C) == before
 
     # sürüm 1 ve düz dizi
     for data in ({'app': 'lens-capture', 'version': 1, 'cards': CARDS}, CARDS):
         D = context(b); settings_tab(D)
         msg = load(D, data)
-        assert msg == '2 kart, 0 yazı, 0 kitap içe aktarıldı', msg
+        assert msg == '2 cards, 0 articles, 0 books imported', msg
         assert dump(D)['cards'] == {x['id']: x for x in CARDS}
         D.context.close()
     b.close()

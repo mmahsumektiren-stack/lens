@@ -4,8 +4,8 @@
 
 const FEED_URL = 'https://raw.githubusercontent.com/mmahsumektiren-stack/lens/feed/feed.json';
 const DISC_TABS = [
-  ['all', 'Tümü'], ['trend', '🔥 Gündemde'], ['tech', 'Teknoloji'], ['world', 'Dünya'],
-  ['ent', 'Magazin'], ['blogs', 'Bloglar'], ['read', 'Okuma']
+  ['all', 'All'], ['trend', '🔥 Trending'], ['tech', 'Tech'], ['world', 'World'],
+  ['ent', 'Entertainment'], ['blogs', 'Blogs'], ['read', 'Long reads']
 ];
 const CAT_NAMES = Object.fromEntries(DISC_TABS);
 const disc = { data: null, tab: 'all', shown: 15, loading: false }; // tab, bindDiscover'da ayardan okunur
@@ -25,7 +25,7 @@ async function loadFeed(force = false) {
     store.set('feedCache', { at: now(), data });
     logSvc('feed', true);
   } catch (e) {
-    logSvc('feed', false, e.message || 'erişilemedi');
+    logSvc('feed', false, e.message || 'unreachable');
     if (!disc.data) throw e;
   } finally {
     disc.loading = false;
@@ -45,10 +45,10 @@ function timeAgo(iso) {
   if (!iso) return '';
   const d = (now() - Date.parse(iso)) / 60000;
   if (!(d >= 0)) return '';
-  if (d < 60) return Math.max(1, Math.round(d)) + ' dk önce';
-  if (d < 1440) return Math.round(d / 60) + ' sa önce';
-  if (d < 1440 * 30) return Math.round(d / 1440) + ' gün önce';
-  return new Date(iso).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' });
+  if (d < 60) return Math.max(1, Math.round(d)) + ' min ago';
+  if (d < 1440) return Math.round(d / 60) + ' hr ago';
+  if (d < 1440 * 30) return plural(Math.round(d / 1440), 'day') + ' ago';
+  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 function discItems() {
@@ -86,7 +86,7 @@ function updateDiscBadge() {
   const n = $('#paneDisc').hidden ? discNewCount() : 0;
   const el = $('#discNew');
   el.hidden = !n;
-  el.textContent = n > 99 ? '99+ yeni' : n + ' yeni';
+  el.textContent = n > 99 ? '99+ new' : n + ' new';
 }
 function markDiscSeen() {
   store.set('discSeen', now());
@@ -99,7 +99,7 @@ async function renderDiscover() {
   const list = $('#discList');
   if (!disc.data) {
     disc.data = feedCache()?.data || null;
-    if (!disc.data) list.innerHTML = '<li class="loading-line"><span class="spinner sm"></span>Yazılar getiriliyor…</li>';
+    if (!disc.data) list.innerHTML = '<li class="loading-line"><span class="spinner sm"></span>Getting articles…</li>';
   }
   drawDiscList();
   try {
@@ -108,7 +108,7 @@ async function renderDiscover() {
     if (disc.data?.generated !== before) drawDiscList();
     updateDiscBadge();
   } catch {
-    if (!disc.data) { list.innerHTML = `<li>${failHTML({ title: 'Yazılar getirilemedi', text: 'İnternet bağlantını kontrol edip tekrar dene.', secondary: [{ label: 'Tekrar dene', ico: 'refresh', id: 'discRetry' }] })}</li>`; $('#discRetry').onclick = () => renderDiscover(); }
+    if (!disc.data) { list.innerHTML = `<li>${failHTML({ title: 'Couldn’t get articles', text: 'Check your internet connection and try again.', secondary: [{ label: 'Try again', ico: 'refresh', id: 'discRetry' }] })}</li>`; $('#discRetry').onclick = () => renderDiscover(); }
   }
 }
 
@@ -119,21 +119,21 @@ function drawDiscList() {
   const names = Object.fromEntries((data.sources || []).map((s) => [s.id, s.name]));
   const have = new Set(articles.map((a) => a.url));
   const items = discItems();
-  $('#discAge').textContent = data.generated ? 'güncellendi: ' + timeAgo(data.generated) : '';
+  $('#discAge').textContent = data.generated ? 'updated ' + timeAgo(data.generated) : '';
   list.innerHTML = items.length ? items.slice(0, disc.shown).map((it) => {
     const done = have.has(normUrl(it.link));
     const meta = [
       it.cat === 'trend' ? esc(it.site) + ` <span class="via">· ${esc(names[it.src] || '')}</span>` : esc(names[it.src] || it.site),
       timeAgo(it.date),
-      it.points ? `🔥 ${it.points} puan` : ''
+      it.points ? `🔥 ${plural(it.points, 'point')}` : ''
     ].filter(Boolean).join(' · ');
     return `<li class="disc-item${done ? ' done' : ''}" data-link="${esc(it.link)}" data-title="${esc(it.title)}">
       <div class="disc-txt">
         <div class="disc-title" role="button" tabindex="0">${esc(it.title)}</div>
-        <div class="disc-meta">${meta}${done ? ` · <b class="in-lib">${icon('check', 13)}kütüphanede</b>` : ''}</div>
+        <div class="disc-meta">${meta}${done ? ` · <b class="in-lib">${icon('check', 13)}in library</b>` : ''}</div>
       </div>
     </li>`;
-  }).join('') : `<li>${emptyHTML({ ico: 'article', title: 'Bu sekmede yazı yok', text: 'Başka bir sekmeye bak ya da Ayarlar → Keşfet kaynakları’ndan kaynak aç.' })}</li>`;
+  }).join('') : `<li>${emptyHTML({ ico: 'article', title: 'No articles in this tab', text: 'Try another tab, or turn on sources in Settings → Discover sources.' })}</li>`;
   $('#discMore').hidden = items.length <= disc.shown;
 }
 
@@ -154,8 +154,8 @@ function bindDiscover() {
   });
   $('#discMore').addEventListener('click', () => { disc.shown += 15; drawDiscList(); });
   $('#discRefresh').addEventListener('click', async () => {
-    $('#discAge').textContent = 'yenileniyor…';
-    try { await loadFeed(true); } catch { toast('Yazılar getirilemedi'); }
+    $('#discAge').textContent = 'refreshing…';
+    try { await loadFeed(true); } catch { toast('Couldn’t get articles'); }
     drawDiscList();
   });
 }
@@ -165,11 +165,11 @@ async function renderSourceSettings() {
   const box = $('#srcSettings');
   try { await loadFeed(); } catch {}
   const data = disc.data;
-  if (!data) { box.innerHTML = '<div class="sub">Kaynak listesi için internet gerekli.</div>'; return; }
+  if (!data) { box.innerHTML = '<div class="sub">The source list needs an internet connection.</div>'; return; }
   const off = srcOff();
   const usableN = usableSources(data).length;
   const onN = usableSources(data).filter((s) => !off.has(s.id)).length;
-  $('#srcSummary').textContent = `${onN} / ${usableN} kaynak açık`;
+  $('#srcSummary').textContent = `${onN} of ${usableN} sources on`;
   const canUse = new Set(usableSources(data).map((s) => s.id));
   const groups = {};
   for (const s of data.sources) (groups[s.cat] = groups[s.cat] || []).push(s);
@@ -178,7 +178,7 @@ async function renderSourceSettings() {
     ${groups[k].map((s) => {
       const usable = canUse.has(s.id);
       return `<label class="toggle"><input type="checkbox" data-src="${s.id}" ${off.has(s.id) ? '' : 'checked'} ${usable ? '' : 'disabled'}>
-        <span>${esc(s.name)}${usable ? '' : ' <small class="sub">şu an alınamıyor</small>'}</span></label>`;
+        <span>${esc(s.name)}${usable ? '' : ' <small class="sub">unavailable right now</small>'}</span></label>`;
     }).join('')}</div>`).join('');
 }
 function bindSourceSettings() {
@@ -189,6 +189,6 @@ function bindSourceSettings() {
     cb.checked ? off.delete(cb.dataset.src) : off.add(cb.dataset.src);
     store.set('srcOff', [...off]);
     const n = $$('#srcSettings [data-src]'), on = n.filter((x) => x.checked && !x.disabled).length;
-    $('#srcSummary').textContent = `${on} / ${n.filter((x) => !x.disabled).length} kaynak açık`;
+    $('#srcSummary').textContent = `${on} of ${n.filter((x) => !x.disabled).length} sources on`;
   });
 }

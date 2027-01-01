@@ -56,7 +56,7 @@ final class Updater {
                 while ((n = is.read(buf)) > 0) { os.write(buf, 0, n); got += n; }
                 s.fsync(os);
             }
-            if (size > 0 && got != size) throw new Exception("indirme yarım kaldı");
+            if (size > 0 && got != size) throw new Exception("download was cut off");
             Intent i = new Intent(ACTION).setPackage(ctx.getPackageName()); // yalnız MainActivity'deki alıcı duyar
             s.commit(PendingIntent.getBroadcast(ctx, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE).getIntentSender());
         } catch (Exception e) {

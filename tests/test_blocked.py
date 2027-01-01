@@ -40,7 +40,7 @@ with sync_playwright() as p:
     pg=c.new_page(); pg.on('pageerror',lambda e:errs.append(str(e)))
     # 1) link paylaşımı → anlaşılır hata
     pg.goto('http://localhost:8782/?text='+urllib.parse.quote(URL)); pg.wait_for_selector('.r-loading .fail',timeout=60000)
-    t=pg.inner_text('#readerBody'); print('fail screen bot:', 'bot koruması' in t); pg.screenshot(path=S+'/blocked-fail.png')
+    t=pg.inner_text('#readerBody'); print('fail screen bot:', 'bot protection' in t); pg.screenshot(path=S+'/blocked-fail.png')
     # 2) Tümünü seç → paylaş (Chrome metin gönderir)
     pg.goto('http://localhost:8782/?text='+urllib.parse.quote(SELECT_ALL)); pg.wait_for_selector('.r-title',timeout=20000)
     title=pg.inner_text('.r-title'); body=pg.inner_text('.r-text')

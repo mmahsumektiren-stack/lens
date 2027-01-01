@@ -57,7 +57,7 @@ with sync_playwright() as p:
     assert pg.evaluate('lensNative.back()') is False
     # hepsi başarısız: Jina sonrası telefon da denenir, hata ekranında Lens Seçim'e yönlendirme yok
     pg.evaluate("u => { importArticle(u) }", C); pg.wait_for_selector('#readerBody .fail', timeout=20000)
-    assert jina and calls(pg, 'page')[-1][1] == C; assert 'intent:' not in pg.inner_html('#readerBody .fail') and 'Telefonla aç' not in pg.inner_text('#readerBody .fail')
+    assert jina and calls(pg, 'page')[-1][1] == C; assert 'intent:' not in pg.inner_html('#readerBody .fail') and 'Open with phone' not in pg.inner_text('#readerBody .fail')
     # Reddit
     R = 'https://www.reddit.com/r/x/comments/abc1/t'
     pg.evaluate("([u, d]) => { mock.reddit[u] = d; }", [R, {'path': '/r/x/comments/abc1/t', 'via': 'json', 'j': [{'data': {'children': [{'kind': 't3', 'data': {'title': 'Reddit title', 'selftext': 'Some body text here for reading.', 'is_self': True, 'author': 'u', 'subreddit': 'x', 'score': 5}}]}}, {'data': {'children': []}}]}])
@@ -90,7 +90,7 @@ with sync_playwright() as p:
       return new TextDecoder().decode(Uint8Array.from(mock.saved, c => c.charCodeAt(0))) === s && mock.name === 'y.json'; }"""); assert ok
     # klavye ve ayarlar
     pg.evaluate('lensNative.keyboard(true)'); assert not pg.is_visible('.tabs'); pg.evaluate('lensNative.keyboard(false)'); assert pg.is_visible('.tabs')
-    pg.evaluate("show('settings')"); pg.click('#appUpd'); pg.wait_for_function("$('#toast').textContent.includes('güncel')")
+    pg.evaluate("show('settings')"); pg.click('#appUpd'); pg.wait_for_function("$('#toast').textContent.includes('up to date')")
     pg.evaluate("mock.upd = JSON.stringify({ code: 9, name: '1.9', current: 1 })"); pg.click('#appUpd'); pg.wait_for_function("calls.some(c => c[0] === 'install')")
     pg.locator('#appUpd').scroll_into_view_if_needed(); pg.screenshot(path=OUT + '/native_settings.png')
     # kenardan kenara: boşluklar CSS'e gelir; geri tuşu açık kartı ve seçimi kapatır; kapağın üstünde saat beyaz

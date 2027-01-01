@@ -34,7 +34,7 @@ function extractArticle(doc, url) {
   const ogTitle = meta('og:title');
   const published = meta('article:published_time');
   const art = new Readability(doc).parse();
-  if (!art || !art.content) throw new Error('makale bulunamadı');
+  if (!art || !art.content) throw new Error('no article found');
   const box = new DOMParser().parseFromString(art.content, 'text/html').body;
   return {
     title: art.title || ogTitle,

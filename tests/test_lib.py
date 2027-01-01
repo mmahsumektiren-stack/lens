@@ -18,7 +18,7 @@ with sync_playwright() as p:
     pg=c.new_page(); pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto('http://localhost:8878/'); pg.wait_for_timeout(500); pg.evaluate(SEED,PX); pg.reload(); pg.wait_for_selector('.hero'); pg.wait_for_timeout(300)
     # yarım yazı yoksa büyük kartta sıradaki okunmamış yazı
-    assert pg.get_attribute('.hero','data-open')=='a' and '5 dk' in pg.inner_text('.hero')
+    assert pg.get_attribute('.hero','data-open')=='a' and '5 min' in pg.inner_text('.hero')
     ids=lambda s: pg.eval_on_selector_all(s,'e=>e.map(x=>x.dataset.open).join()')
     assert ids('#libList .lib-item')=='b,t,f1,f2,f3,f4' and ids('.lib-item.done')=='f1,f2,f3,f4'
     # listede görsel yok; kapak fotoğrafı açılmazsa düz renk kalır

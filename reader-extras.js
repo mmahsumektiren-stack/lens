@@ -5,9 +5,9 @@
 const DICTS = [
   { id: 'cambridge', name: 'Cambridge', url: (q) => `https://dictionary.cambridge.org/search/direct/?datasetsearch=english&q=${q}` },
   { id: 'oxford', name: 'Oxford Learner’s', url: (q) => `https://www.oxfordlearnersdictionaries.com/search/english/direct/?q=${q}` },
-  { id: 'youglish', name: 'YouGlish (telaffuz)', url: (q) => `https://youglish.com/pronounce/${q}/english` },
+  { id: 'youglish', name: 'YouGlish (pronunciation)', url: (q) => `https://youglish.com/pronounce/${q}/english` },
   { id: 'tureng', name: 'Tureng', url: (q) => `https://tureng.com/tr/turkce-ingilizce/${q}` },
-  { id: 'cambridge-tr', name: 'Cambridge İng→Tr', url: (q) => `https://dictionary.cambridge.org/search/direct/?datasetsearch=english-turkish&q=${q}` },
+  { id: 'cambridge-tr', name: 'Cambridge En→Tr', url: (q) => `https://dictionary.cambridge.org/search/direct/?datasetsearch=english-turkish&q=${q}` },
   { id: 'longman', name: 'Longman', url: (q) => `https://www.ldoceonline.com/search/english/direct/?q=${q}` },
   { id: 'mw', name: 'Merriam-Webster', url: (q) => `https://www.merriam-webster.com/dictionary/${q}` },
   { id: 'collins', name: 'Collins', url: (q) => `https://www.collinsdictionary.com/search/?dictCode=english&q=${q}` }
@@ -23,7 +23,7 @@ function dictPanelHTML(term) {
   const q = dictQuery(term);
   const enc = encodeURIComponent(q);
   const used = store.get('dictLast', ''); // sıra sabit; son kullanılan sadece vurgulanır
-  return `<div class="sub dict-q">“${esc(q)}” için:</div>
+  return `<div class="sub dict-q">For “${esc(q)}”:</div>
     <div class="dict-grid">${DICTS.map((d) => `<a class="dict${d.id === used ? ' last' : ''}" data-dict="${d.id}" href="${esc(d.url(enc))}" target="_blank" rel="noopener">${esc(d.name)}</a>`).join('')}</div>`;
 }
 
@@ -102,16 +102,16 @@ function lookedMeaning(x) {
 function endSummaryHTML(a) {
   const book = a.kind === 'book';
   const L = (a.looked || []).map((x, i) => [x, i]).filter(([x]) => !book || x.ch === bk.ch);
-  if (!L.length) return `<div class="sub">Okurken dokunduğun kelimeler burada toplanır; ${book ? 'bölüm sonunda' : 'sonunda'} hepsini tek seferde karta çevirebilirsin.</div>`;
+  if (!L.length) return `<div class="sub">Words you tap while reading collect here. At the end${book ? ' of the chapter' : ''} you can turn them all into cards at once.</div>`;
   const fresh = L.filter(([x]) => !cardFor(x.term));
-  return `<h3>Bu ${book ? 'bölümde' : 'yazıda'} baktığın ${L.length} kelime</h3>
+  return `<h3>${plural(L.length, 'word')} you looked up in this ${book ? 'chapter' : a.tweet ? 'tweet' : 'article'}</h3>
     <ul class="sum-list">${L.map(([x, i]) => {
       const inCards = !!cardFor(x.term);
       const m = lookedMeaning(x);
       return `<li><label><input type="checkbox" data-sum="${i}" ${inCards ? 'disabled' : 'checked'}>
-        <span class="sum-t">${esc(x.term)}</span>${m ? ` <span class="sub">— ${esc(m)}</span>` : ''}${inCards ? ` <span class="sub in-cards">${icon('check', 13)}kartlarında</span>` : ''}</label></li>`;
+        <span class="sum-t">${esc(x.term)}</span>${m ? ` <span class="sub">— ${esc(m)}</span>` : ''}${inCards ? ` <span class="sub in-cards">${icon('check', 13)}in your cards</span>` : ''}</label></li>`;
     }).join('')}</ul>
-    ${fresh.length ? `<button class="primary" id="sumAdd">Seçilenleri karta ekle (${fresh.length})</button>` : '<div class="sub">Hepsi kartlarında.</div>'}`;
+    ${fresh.length ? `<button class="primary" id="sumAdd">Add selected to cards (${fresh.length})</button>` : '<div class="sub">All of them are in your cards.</div>'}`;
 }
 function updateEndSummary() {
   const box = $('#rSum');
@@ -121,7 +121,7 @@ function updateEndSummary() {
 async function addLookedToCards() {
   const a = rd.art;
   const picks = $$('#rSum input[data-sum]:checked:not(:disabled)').map((el) => a.looked[+el.dataset.sum]).filter(Boolean);
-  if (!picks.length) return toast('Seçili kelime yok');
+  if (!picks.length) return toast('No words selected');
   let n = 0;
   for (const x of picks) {
     if (cardFor(x.term)) continue;
@@ -133,7 +133,7 @@ async function addLookedToCards() {
     });
     n++;
   }
-  toast(`${n} kelime kartlara eklendi`);
+  toast(`${plural(n, 'word')} added to cards`);
   refreshBadges();
   enrichPending();
   const y = window.scrollY;
@@ -305,15 +305,15 @@ function allSightings(c) {
     if (o.id === c.id || !t || normalizeText(t) === normalizeText(o.term)) continue;
     const h = hitsFor({ id: 'card:' + o.id, blocks: [{ t: 'p', text: t }] }).get(c.id);
     if (h) for (const x of h.hits) push({ s: x.s, w: x.w, cid: o.id, url: o.tweet?.url || o.source || '', title: o.term,
-      site: o.tweet ? (o.tweet.handle ? '@' + o.tweet.handle : 'x.com') : o.article?.site || hostOf(o.source || '') || '“' + o.term + '” kartı', at: o.createdAt });
+      site: o.tweet ? (o.tweet.handle ? '@' + o.tweet.handle : 'x.com') : o.article?.site || hostOf(o.source || '') || 'Card “' + o.term + '”', at: o.createdAt });
   }
   for (const x of c.sightings || []) push({ ...x, aid: x.aid && articles.some((a) => a.id === x.aid) ? x.aid : '' });
   return out.sort((a, b) => (b.at || 0) - (a.at || 0));
 }
 const SIGHT_SHOW = 3;
 function sightLine(x, c) {
-  const src = x.aid ? `<a href="#" data-open-art="${esc(x.aid)}">${icon('article', 14)}<span>${esc(x.site || x.title || 'yazıyı aç')}</span></a>`
-    : x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener"><span>${esc(x.site || x.title || 'kaynak')}</span>${icon('external', 12)}</a>`
+  const src = x.aid ? `<a href="#" data-open-art="${esc(x.aid)}">${icon('article', 14)}<span>${esc(x.site || x.title || 'open article')}</span></a>`
+    : x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener"><span>${esc(x.site || x.title || 'source')}</span>${icon('external', 12)}</a>`
     : `<span>${esc(x.site || '')}</span>`;
   return `<div class="sight"><p>${highlight(x.s, x.w || c.term)}</p><div class="sight-meta">${src}${x.at ? `<span class="dot">·</span><span>${esc(fmtAdded(x.at))}</span>` : ''}</div></div>`;
 }
@@ -321,9 +321,9 @@ function sightingsHTML(c, all = false) {
   const S = allSightings(c);
   if (!S.length) return '';
   const shown = all ? S : S.slice(0, SIGHT_SHOW);
-  return `<section class="sec sights"><div class="sec-h"><span>Başka yerlerde</span><b class="cnt">${S.length}</b></div>
+  return `<section class="sec sights"><div class="sec-h"><span>Seen elsewhere</span><b class="cnt">${S.length}</b></div>
     <div class="cv-box">${shown.map((x) => sightLine(x, c)).join('')}</div>
-    ${S.length > shown.length ? `<button class="more-btn" data-act="more" data-id="${esc(c.id)}">${S.length - shown.length} yer daha göster ${icon('down', 16)}</button>` : ''}
+    ${S.length > shown.length ? `<button class="more-btn" data-act="more" data-id="${esc(c.id)}">Show ${S.length - shown.length} more ${icon('down', 16)}</button>` : ''}
   </section>`;
 }
 
@@ -399,15 +399,15 @@ function phraseItemHTML(p, i) {
   const inCards = !!cardFor(p.base) || !!cardFor(p.text);
   return `<li><div class="ph-txt"><b>${esc(p.base)}</b>${p.level ? ` <span class="lv">${esc(p.level)}</span>` : ''}
       <div class="sub">${esc(typeLabel(p.type))}${p.meaning_tr ? ' — ' + esc(p.meaning_tr) : ''}</div></div>
-    ${inCards ? `<span class="sub in-cards">${icon('check', 13)}kartlarında</span>` : `<button class="icon-btn ph-add" data-ph-add="${i}" aria-label="Kartlara ekle">${icon('plus', 20)}</button>`}</li>`;
+    ${inCards ? `<span class="sub in-cards">${icon('check', 13)}in your cards</span>` : `<button class="icon-btn ph-add" data-ph-add="${i}" aria-label="Add to cards">${icon('plus', 20)}</button>`}</li>`;
 }
 function phrasesHTML(a) {
   if (!settings.apiKey) return '';
   if (a.kind === 'book') return bookPhrasesHTML(a);
   if (!a.phrases) return phrasesTried.has(a.id)
-    ? (a.phErr ? `<div class="sub">Kalıplar bulunamadı: ${esc(a.phErr.replace(/^Anlam alınamadı: /, ''))}</div>` : `<div class="sub">${icon('phrase', 14)} Yazıdaki kalıplar aranıyor…</div>`) : '';
-  if (!a.phrases.length) return `<div class="sub">Bu yazıda öne çıkan bir kalıp bulunamadı.</div>`;
-  return `<h3>Bu yazıdaki kalıplar (${a.phrases.length})</h3>
+    ? (a.phErr ? `<div class="sub">Couldn’t look for phrases: ${esc(a.phErr.replace(/^Couldn’t get the meaning: /, ''))}</div>` : `<div class="sub">${icon('phrase', 14)} Looking for phrases in this text…</div>`) : '';
+  if (!a.phrases.length) return `<div class="sub">No notable phrases found in this text.</div>`;
+  return `<h3>Phrases in this text (${a.phrases.length})</h3>
     <ul class="ph-list">${a.phrases.map(phraseItemHTML).join('')}</ul>`;
 }
 function updatePhrases() {
@@ -432,7 +432,7 @@ async function addPhraseToCards(i) {
     article: a.tweet ? null : { id: a.id, title: a.title, site: a.site },
     createdAt: now(), status: 'pending', ai: null, error: null, seen: 1, srs: SRS.fresh()
   });
-  toast('Kalıp kartlara eklendi');
+  toast('Phrase added to cards');
   refreshBadges();
   enrichPending();
   updatePhrases();
@@ -477,8 +477,8 @@ function seenPlaces(c) {
 function seenPlacesHTML(c) {
   const P = seenPlaces(c);
   if (!P.length) return '';
-  const label = c.term.toLowerCase() === (selectionInfo().term || '').toLowerCase() ? 'Daha önce gördüğün yerler' : `“${esc(c.term)}” kartın · gördüğün yerler`;
+  const label = c.term.toLowerCase() === (selectionInfo().term || '').toLowerCase() ? 'Where you’ve seen it before' : `Your card “${esc(c.term)}” · where you’ve seen it`;
   return `<button class="seen-btn" id="shSeen">${icon('eye', 16)}<span>${label}</span><b>${P.length}</b>${icon('down', 16)}</button>
     <div id="shSeenList" class="seen-list" hidden>${P.map((x) => `<div class="sight"><p>${highlight(x.s, x.w || c.term)}</p>
-      <div class="sub">${x.first ? '<span class="first">ilk</span> ' : ''}${x.aid ? `<a href="#" data-open-art="${esc(x.aid)}">${icon('article', 14)} ${esc(x.site || x.title || 'yazıyı aç')}</a>` : x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.site || x.title || 'kaynak')} ${icon('external', 12)}</a>` : esc(x.site || '')}${x.at ? ' · ' + esc(fmtAdded(x.at)) : ''}</div></div>`).join('')}</div>`;
+      <div class="sub">${x.first ? '<span class="first">first</span> ' : ''}${x.aid ? `<a href="#" data-open-art="${esc(x.aid)}">${icon('article', 14)} ${esc(x.site || x.title || 'open article')}</a>` : x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.site || x.title || 'source')} ${icon('external', 12)}</a>` : esc(x.site || '')}${x.at ? ' · ' + esc(fmtAdded(x.at)) : ''}</div></div>`).join('')}</div>`;
 }

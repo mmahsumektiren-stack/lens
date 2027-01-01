@@ -403,12 +403,12 @@ def shortcuts(e):
 
 @scenario
 def export_import(e):
-    e.rm_downloads('lens-yedek')
+    e.rm_downloads('lens-backup')
     seed_card(e)
     seed_card(e, 'stubborn', 'He was too stubborn to ask for help.')
     tab(e, 'settings')
     e.tap('#exportBtn')
-    name = poll(lambda: e.downloads('lens-yedek-'), 20, 'yedek dosyasının İndirilenler’e yazılması')[0].strip()
+    name = poll(lambda: e.downloads('lens-backup-'), 20, 'yedek dosyasının İndirilenler’e yazılması')[0].strip()
     def valid():
         try: return json.loads(e.read_download(name))
         except ValueError: return None
@@ -512,7 +512,7 @@ def offline(e):
     try:
         r = e.launch()
         e.note(f"internetsiz açılış: {r['ready']} sn")
-        e.wait_for("!navigator.onLine && !document.querySelector('#netBadge').hidden", 10, '"Çevrimdışı" rozeti')
+        e.wait_for("!navigator.onLine && !document.querySelector('#netBadge').hidden", 10, '"Offline" rozeti')
         check(e.js('Object.keys(OX).length') > 4000, 'Oxford listesi internetsiz yüklenmedi')
         tab(e, 'list')
         e.tap('#cardList .head .t')
@@ -607,7 +607,8 @@ def update(e):
     old = e.js('LensNative.versionCode()')
     tab(e, 'settings')
     e.tap('#appUpd')
-    btn = poll(lambda: e.find(e.ui(), text='Update') or e.find(e.ui(), text='Güncelle', id='android:id/button1') or e.find(e.ui(), text='Install'), 60, 'sistemin kurulum penceresi')
+    # Lens'in kendi düğmesinde de "Update" yazar: yalnız sistemin penceresine bakılır
+    btn = poll(lambda: e.find([n for n in e.ui() if n.pkg != e.pkg], text=['Update', 'Install']), 60, 'sistemin kurulum penceresi')
     e.shot('update_dialog')
     e.tap_node(btn)
     want = f'versionCode={json.load(open(os.path.join(nxt, "version.json")))["code"]} '

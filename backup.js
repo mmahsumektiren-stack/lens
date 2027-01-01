@@ -8,7 +8,7 @@ const BACKUP_MSG = 'lens.backupMsg'; // sessionStorage: yeniden yüklemeden sonr
 const isPlainObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const idbReq = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 
-function backupCounts({ cards: c = 0, articles: a = 0, books: b = 0 }) { return `${c} kart, ${a} yazı, ${b} kitap`; }
+function backupCounts({ cards: c = 0, articles: a = 0, books: b = 0 }) { return `${plural(c, 'card')}, ${plural(a, 'article')}, ${plural(b, 'book')}`; }
 
 /* ---------- dışa aktar ---------- */
 // Android uygulaması dosyayı kendisi kaydeder (window.nativeSaveBlob); tarayıcıda indirme olarak iner
@@ -52,8 +52,8 @@ async function buildBackup() {
 }
 async function exportBackup() {
   const { blob, n } = await buildBackup();
-  toast('Yedek hazırlandı: ' + backupCounts(n), 3500);
-  await saveBlob(`lens-yedek-${new Date().toLocaleDateString('sv-SE')}.json`, blob); // yerel tarih, YYYY-AA-GG
+  toast('Backup ready: ' + backupCounts(n), 3500);
+  await saveBlob(`lens-backup-${new Date().toLocaleDateString('sv-SE')}.json`, blob); // yerel tarih, YYYY-AA-GG
 }
 
 /* ---------- içe aktar: denetle ---------- */
@@ -76,15 +76,15 @@ function backupArticle(a) {
   if (a.kind === 'book' && !(Array.isArray(a.chapters) && a.chapters.length && a.chapters.every(isPlainObj))) return null;
   return Number.isFinite(a.createdAt) ? a : { ...a, createdAt: a.lastOpened || now() };
 }
-// sürüm 2, sürüm 1 ({cards}) ya da düz kart dizisi; Lens yedeği değilse hata verir
+// sürüm 2, sürüm 1 ({cards}) ya da düz kart dizisi; not a Lens backupse hata verir
 function readBackup(data) {
   const d = Array.isArray(data) ? { cards: data } : data;
-  if (!isPlainObj(d) || !(Array.isArray(d.cards) || Array.isArray(d.articles))) throw new Error('Lens yedeği değil');
+  if (!isPlainObj(d) || !(Array.isArray(d.cards) || Array.isArray(d.articles))) throw new Error('not a Lens backup');
   const list = (x) => (Array.isArray(x) ? x : []);
   const cs = list(d.cards).map(backupCard), as = list(d.articles).map(backupArticle);
   const out = { cards: cs.filter(Boolean), articles: as.filter(Boolean), store: isPlainObj(d.store) ? d.store : {} };
   out.skipped = cs.length + as.length - out.cards.length - out.articles.length;
-  if (out.skipped && !out.cards.length && !out.articles.length) throw new Error('geçerli kayıt yok');
+  if (out.skipped && !out.cards.length && !out.articles.length) throw new Error('no valid entries');
   return out;
 }
 
@@ -151,15 +151,15 @@ function applyBackupStore(s) {
 }
 async function importBackup(file) {
   let b;
-  try { b = readBackup(JSON.parse(await file.text())); } catch { return toast('Dosya okunamadı'); }
-  toast('İçe aktarılıyor…', 60000);
+  try { b = readBackup(JSON.parse(await file.text())); } catch { return toast('Couldn’t read the file'); }
+  toast('Importing…', 60000);
   let n;
   try { n = await writeBackup(b); } catch (e) {
-    return toast(e?.name === 'QuotaExceededError' ? 'Telefonda yer yetmedi, hiçbir şey değişmedi' : 'İçe aktarılamadı, hiçbir şey değişmedi', 5000);
+    return toast(e?.name === 'QuotaExceededError' ? 'Not enough space on the phone. Nothing was changed' : 'Import failed. Nothing was changed', 5000);
   }
   applyBackupStore(b.store);
-  const msg = (n.cards + n.articles + n.books ? backupCounts(n) + ' içe aktarıldı' : 'Yeni kayıt yok, hepsi zaten vardı') +
-    (b.skipped ? ` · ${b.skipped} bozuk kayıt atlandı` : '');
+  const msg = (n.cards + n.articles + n.books ? backupCounts(n) + ' imported' : 'Nothing new, you already have everything') +
+    (b.skipped ? ` · skipped ${plural(b.skipped, 'damaged entry', 'damaged entries')}` : '');
   // bellekteki kart/yazı/ayar kopyaları eskidi: uygulama yeni veriyle baştan açılır, sonuç orada gösterilir
   try { sessionStorage.setItem(BACKUP_MSG, msg); } catch {}
   location.replace(location.pathname + '?view=settings');
@@ -169,7 +169,7 @@ function bindBackup() {
   const exp = $('#exportBtn'), imp = $('#importFile');
   exp.addEventListener('click', async () => {
     exp.disabled = true;
-    try { await exportBackup(); } catch { toast('Yedek alınamadı', 4000); }
+    try { await exportBackup(); } catch { toast('Backup failed', 4000); }
     exp.disabled = false;
   });
   imp.addEventListener('change', async () => {

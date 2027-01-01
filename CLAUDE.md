@@ -51,6 +51,10 @@ Görünüm kuralları `DESIGN.md`'de ("Liquid Glass": yalnız yüzen düğme/men
 
 ## Kesin ürün kararları
 
+- **Arayüz tamamen İngilizce** (MME, 1 Ocak 2027): ekranlarda, mesajlarda, hata nedenlerinde ve Android tarafında Türkçe yazı olmaz; sayı + isim `plural(n, 'card')`,
+  tarih `en-GB`. Türkçe kalan yalnız öğrenme içeriği: kartın anlamı, açıklaması, cümle ve paragraf çevirisi. Kelime türü de İngilizce (`posEn`). Eskiden Türkçe
+  kaydedilmiş kayıtları `oldCardTexts` / `oldArticleTexts` çevirir. `tests/test_eng.py` bütün ekranlarda Türkçe yazı arar. Aşağıdaki ekran adları Türkçe anlatılır:
+  Oku = Read, Tekrar = Review, Kartlar = Cards, Ayarlar = Settings, Ekle = Add, Keşfet = Discover, Kütüphanem = Library, Kalıp = Phrase, Güncelle = Check for updates.
 - **Oxford 3000/5000:** Kaynak yalnız resmi Oxford PDF'leri (`tools/3000r.txt`, `tools/5000r.txt` → `tools/oxford_parse.py` → `oxford.json`).
   Text Checker'ın kullandığı eski site listesine **geçme** (MME istemedi; PDF daha yeni: brake, AI, podcast… var).
   Gösterilen bilgi kaynağa **birebir sadık**: tür listedeki gibi İngilizce ("adj., n."), seviye listedeki satırdan; tahmin/AI yok.
