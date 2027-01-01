@@ -103,33 +103,7 @@ function initGlass() {
       document.documentElement.style.setProperty('--tilt', a + 'deg');
     }, { passive: true });
   }
-  bindTabBar();
   initPull();
-}
-
-/* Alt menü: seçili sekme bir mercek gibi kayar; parmağı barda gezdirerek de seçilir. */
-function bindTabBar() {
-  const bar = $('.tab-bar'), tabs = [...bar.querySelectorAll('button')];
-  let drag = null;
-  const at = (x) => { const b = bar.getBoundingClientRect(); return Math.max(0, Math.min(tabs.length - 1, (x - b.left - 4) / ((b.width - 8) / tabs.length) - .5)); };
-  bar.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, on: false }; });
-  bar.addEventListener('pointermove', (e) => {
-    if (!drag) return;
-    if (!drag.on && Math.abs(e.clientX - drag.x) < 10) return;
-    if (!drag.on) { drag.on = true; bar.setPointerCapture(e.pointerId); bar.classList.add('drag'); }
-    const p = at(e.clientX);
-    if (Math.round(p) !== drag.i) { if (drag.i !== undefined) haptic('tick'); drag.i = Math.round(p); }
-    bar.parentNode.style.setProperty('--i', p);
-  });
-  const end = (e) => {
-    const d = drag;
-    drag = null;
-    bar.classList.remove('drag');
-    if (!d?.on) return;
-    const i = e.type === 'pointerup' ? Math.round(at(e.clientX)) : tabs.findIndex((t) => t.classList.contains('active'));
-    if (i >= 0) { bar.parentNode.style.setProperty('--i', i); if (e.type === 'pointerup' && !tabs[i].classList.contains('active')) show(tabs[i].dataset.view); }
-  };
-  for (const t of ['pointerup', 'pointercancel']) bar.addEventListener(t, end);
 }
 
 /* ---------- aşağı çekerek kapatma (kelime paneli, okuyucu panelleri, açık kart) ----------

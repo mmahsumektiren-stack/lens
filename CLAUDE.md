@@ -85,7 +85,7 @@ reader-extras.js, book.js, discover.js, backup.js, glass.js, app.js (hepsi globa
 | `reader.js` | Oxford (`loadOxford`, `oxLookup`, `lemmaCandidates`, rozetler), yazı içe aktarma (Jina/Readability/telefon/Reddit), kütüphane, okuyucu, kelime paneli |
 | `reader-extras.js` | Sözlükler, sürükleyerek kalıp seçme, yazı sonu özeti, zorluk etiketi, "başka yerlerde gördün" (sightings), Gemini kalıp bulma, panelde "gördüğün yerler" |
 | `book.js` | E-kitap: EPUB açma (kendi zip okuyucusu, `DecompressionStream`; nav/ncx içindekiler, DRM reddi, resimler veri adresi) → `articles`'a `kind: 'book'` (`chapters: [{title,b0,b1,w,w0}]`, `pos`). Okuyucuda bölüm bölüm **sayfalı** görünüm (CSS sütunları, kaydır/kenara dokun/ok tuşları), içindekiler, bölüm sonu özeti; kalıplar (`phCh`) ve "baktığın kelimeler" (`looked[].ch`) bölüm bazında. Blok numaraları kitap boyunca tek |
-| `glass.js` | Cam malzemesi (`.glass`: kırılma haritası, kenar ışığı, dokunma ışığı, `html[data-glass]` lens/blur/solid) ve alt menü davranışı (`bindTabBar`) |
+| `glass.js` | Cam malzemesi (`.glass`: kırılma haritası, kenar ışığı, dokunma ışığı, `html[data-glass]` lens/blur/solid), aşağı çekerek kapatma (`bindPull`) |
 | `sources.js` | Engel sayfası tespiti, Reddit yardımcıları, Lens Seçim intent bağlantıları |
 | `discover.js` | Keşfet akışı (`feed` dalındaki `feed.json`, `tools/feeds.py` 3 saatte bir) |
 | `backup.js` | Tam yedek (Ayarlar → Yedek), sürüm 2: `{cards, articles, store}` parça parça Blob; geçici anahtarlar hariç (`BACKUP_SKIP`). İçe aktarma birleştirir, silmez: kartta son tekrarı yeni olan, yazıda son açılan kazanır; tek IndexedDB işlemi, sonra sayfa yenilenir. v1 ve düz kart dizisi de okunur. Android `window.nativeSaveBlob(ad, blob)` verirse dosyayı o kaydeder |

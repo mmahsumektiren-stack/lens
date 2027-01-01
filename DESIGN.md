@@ -12,10 +12,10 @@ Liquid Glass ilkelerinden (HIG → Materials, WWDC25 219 ve 356).
 
 ## Cam (`.glass`, `glass.js`)
 
-- Cam **yalnız yüzen denetimlerde**: alt menü, Ekle, üst düğmeler (sayfayla birlikte kayar), kart/tekrar düğmeleri, paneller, bildirim. Liste, kart gövdesi, ayar kutusu, metin asla cam değil.
-- Menü ve alttaki düğmelerin camı %84-86 dolu: arkasından geçen yazı okunmaz; alt ve üst kenarda içerik erir, kesilmez.
+- Cam **yalnız yüzen denetimlerde**: üst düğmeler (sayfayla birlikte kayar), kart/tekrar düğmeleri, paneller, bildirim. Liste, kart gövdesi, ayar kutusu, metin asla cam değil.
+- Alttaki düğmelerin camı %84-86 dolu: arkasından geçen yazı okunmaz; alt ve üst kenarda içerik erir, kesilmez.
 - Cam üstüne cam koyma; camın içindeki öğe düz dolgudur (`--surface-2`, `--bar-on`).
-- Renkli cam yalnız ekrandaki tek asıl eylemde (Göster, Türkçesini göster, İyi, açık Ekle).
+- Renkli cam yalnız ekrandaki tek asıl eylemde (Göster, Türkçesini göster, İyi).
 - Küçük cam (yükseklik ≤ 90) kenarında arkasını kırar (SVG yer değiştirme haritası + `backdrop-filter`, yalnız Chromium). Büyük panel kalın ve bulanık (`--thick`): üstünde yazı okunur.
 - Kenar ışığı `::before` (telefon eğilince döner, `--tilt`), dokununca parmağın altından ışır (`.lit`).
 - `--glass-b` arkadaki parlaklığı kısar; en kötü durumda (bembeyaz fotoğraf) yazı karşıtlığı 4.5'in altına inmesin.
@@ -59,13 +59,13 @@ Okuyucunun kendi teması (açık/sepya/koyu) `--r-*` değişkenlerini kullanır;
 Her hareket bir şeyin nereden gelip nereye gittiğini anlatır; 160–420 ms, `--ease`, yüzen camda yay (`--spring`). Süs hareketi yok.
 
 - Kart, listedeki renkli kutusundan büyüyerek açılır, oraya küçülerek kapanır (`cardFrom`, `--cx/--cy`).
-- Menüde seçili zemin sekmeler arasında kayar. Paneller, bildirim ve seçim barı alttan gelir (`[hidden]` geçişi, CSS).
+- Paneller, bildirim ve seçim barı alttan gelir (`[hidden]` geçişi, CSS).
 - Tekrar'da yeni kart yandan gelir; "Göster"de fotoğraf küçülür, cevap belirir. Yazı açılırken kapak ve başlık yerine oturur.
 - Telefonda animasyonlar azaltılmışsa hepsi kapanır (bekleme çarkı hariç).
 
 ## Bileşenler
 
-- **Alt menü:** cam bar (Oku, Tekrar, Kartlar, Ayarlar) + yanında ayrı cam Ekle düğmesi. Parmağı barda gezdirmek de seçer. Kaydırınca küçülmez, hep görünür (MME'nin telefonunda tek simge anlaşılmadı). Seçim modunda yerini "Vazgeç / Sil" barı alır. Silince 6 saniye "Geri al" çıkar; onay sorulmaz.
+- **Alt menü (MME'nin seçimi, Ocak 2027: "Sabit menü"):** cam değil; ekranın altına oturan, kenardan kenara düz zemin (`--bar`), üstünde ince çizgi. Sıra: Read, Review, turuncu yuvarlak artı, Cards, Settings. Turuncu yalnız bulunulan sekmede, sayaçta ve artıda; seçili sekmenin arkasında zemin yok. Artı siyah olmaz (MME). Kaydırınca küçülmez, hep görünür (MME'nin telefonunda tek simge anlaşılmadı). Seçim modunda yerini "Vazgeç / Sil" barı alır. Silince 6 saniye "Geri al" çıkar; onay sorulmaz.
 - **Oku (MME'nin seçimi, Ocak 2027: "Dolan kutular"):** üstte "kaldığın yer", kenardan kenara ve keskin kenarlı (bulanık geçiş yok). Kitapta zemin kapağın koyu tonu (`bookTint`, düz renk), solda 126×188 kapak, sağda ad, yazar, ilerleme. Yazıda fotoğraf; yoksa sitenin koyu tonu. Altında beyaz "Devam et" (yarım yoksa sıradaki okunmamış, "Oku"). Sonra Kütüphanem / Keşfet → tek beyaz liste. Bekleyen tekrar burada yazmaz (MME kaldırttı; alt menüdeki sayaç yeter). Güne ya da duruma göre gruplama yok; bitenler sonda ve soluk. Basılı tutunca silinir. Link ve kitap ekleme üstte değil, + ekranında.
 - **Yazı satırı:** Kütüphanem'de solda 52 px seviye kutusu: okundukça alttan seviyenin renginde dolar (`.lib-lv`, `--p`), kalanı soluk; biten yazıda gri. İngilizce olmayan yazıda (`foreignLang`) seviye yerine dil kodu ve "İngilizce değil". Başlık 17/600 en çok 2 satır, altında kaynak + süre ya da yüzde + kart sayısı; sağda bir şey yok. Keşfet'te kutusuz ve görselsiz. Özet, zor kelime ve baktığın kelime sayısı yazılmaz. Tweet'te başlık tweet'in kendisi, altında yazar.
 - **Tekrar:** cevap, açık kartla aynı parçalardan kurulur (`meaningHTML`, `examplesHTML`, `sightingsHTML`; beyaz kutular). Açık temada fotoğrafın bulanık zemini soluk kalır.
@@ -81,5 +81,5 @@ Her hareket bir şeyin nereden gelip nereye gittiğini anlatır; 160–420 ms, `
 
 - Basınca karşılık hemen gelir (`:active`, bekleme yok); satır koyulaşır, düğme hafif küçülür.
 - Alt paneller ve açık kart aşağı çekilince parmağı birebir izler, hıza göre kapanır ya da yerine döner (`bindPull`). Yeni alt panel buna bağlanır, üstünde küçük tutamaç olur.
-- Sekme değişimi günde onlarca kez olur: yalnız 0,14 sn belirme, kayma yok. Yay hareketi yalnız panel, kart ve menü merceğinde.
+- Sekme değişimi günde onlarca kez olur: yalnız 0,14 sn belirme, kayma yok. Yay hareketi yalnız panelde ve kartta.
 - "Animasyonları azalt" açıksa hareket kalkar, belirme kalır.

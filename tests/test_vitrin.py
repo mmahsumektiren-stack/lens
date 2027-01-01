@@ -22,7 +22,7 @@ with sync_playwright() as p:
     rows=lambda: pg.eval_on_selector_all('#cardList .item','e=>e.map(x=>x.dataset.id).join("")')
     # Oku: yarım yazı büyük kartta, listede tekrarlanmaz; bekleyen tekrar düğmesi
     assert pg.get_attribute('.hero','data-open')=='A1' and pg.locator('#libList [data-open]').count()==1
-    assert '3 min left' in pg.inner_text('.hero') and pg.inner_text('.tab-bar b')=='2'
+    assert '3 min left' in pg.inner_text('.hero') and pg.inner_text('.tabs b')=='2'
     pg.click('#paneDiscBtn'); assert pg.is_hidden('#readTop'); pg.click('#paneLibBtn'); assert pg.is_visible('#readTop')
     # seviye süzgeci: close'un B2 satırı da sayılır, kutuda o seviye yazar
     pg.click('.tabs [data-view=list]'); assert rows()=='rdoc', rows()

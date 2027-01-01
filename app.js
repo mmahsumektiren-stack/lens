@@ -526,12 +526,10 @@ function show(view) {
   document.body.classList.remove('reviewing');
   $('#clipBanner').hidden = true; // pano önerisi yalnızca göründüğü ekranda kalır
   $$('.view').forEach((v) => (v.hidden = v.id !== 'view-' + view));
-  $('.tabs').classList.toggle('off', view === 'add');
-  $$('.tabs button').forEach((b, i) => {
+  $$('.tabs button').forEach((b) => {
     const on = b.dataset.view === view;
     b.classList.toggle('active', on);
     on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
-    if (on && i < 4) $('.tabs').style.setProperty('--i', i); // seçili zemini oraya kaydır
   });
   $('#title').textContent = TITLES[view];
   document.body.classList.toggle('reading', view === 'reader');

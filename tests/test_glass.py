@@ -1,7 +1,7 @@
 import os as _os
 ROOT = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))  # repo kökü
 OUT = _os.path.join(ROOT, 'tests', 'out'); _os.makedirs(OUT, exist_ok=True)
-# Liquid Glass: cam kipi, sürükleyerek sekme seçme, saydamlığı azalt, dar ekranda taşma
+# Liquid Glass: cam kipi, alt menü, saydamlığı azalt, dar ekranda taşma
 import subprocess, sys, time
 from playwright.sync_api import sync_playwright
 srv=subprocess.Popen([sys.executable,'-m','http.server','8877','-d',ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1)
@@ -22,20 +22,17 @@ with sync_playwright() as p:
     rows=lambda: pg.eval_on_selector_all('#cardList .item','e=>e.map(x=>x.dataset.id).join("")')
     # küçük camlar arkasını kırar (Chromium), büyük panel yalnız bulanık
     mode=lambda: pg.get_attribute('html','data-glass'); bf=lambda s: pg.eval_on_selector(s,'e=>getComputedStyle(e).backdropFilter')
-    assert mode()=='lens', mode(); pg.wait_for_timeout(300); assert 'url(' in bf('.tab-bar') and 'url(' in bf('.tab-add'), bf('.tab-bar')
-    # menüde parmağı gezdirmek sekme seçer
-    t=lambda v: pg.locator('.tabs [data-view=%s]'%v).bounding_box(); mid=lambda q:(q['x']+q['width']/2,q['y']+q['height']/2)
-    a,z=mid(t('read')),mid(t('list')); pg.mouse.move(*a); pg.mouse.down(); pg.mouse.move(z[0]-20,z[1],steps=6)
-    assert pg.locator('.tab-bar.drag').count()==1; pg.screenshot(path=OUT+'/glass_drag.png'); pg.mouse.move(*z); pg.mouse.up(); pg.wait_for_timeout(200)
-    assert pg.is_visible('#view-list') and pg.locator('.tab-bar.drag').count()==0
-    # Ekle ayrı düğme; menüde seçili sekme kalmaz
-    pg.click('.tab-add'); assert pg.is_visible('#view-add') and pg.locator('.tabs.off').count()==1
+    assert mode()=='lens', mode(); pg.wait_for_timeout(300); pg.click('.tabs [data-view=list]'); pg.wait_for_timeout(300); assert 'url(' in bf('.top-acts'), bf('.top-acts'); pg.click('.tabs [data-view=read]')
+    # alt menü: kenardan kenara düz zemin, artı ortada; Ekle açılınca başka sekme seçili kalmaz
+    q=pg.locator('.tabs').bounding_box(); assert q['x']==0 and q['width']==360 and q['y']+q['height']==852 and bf('.tabs')=='none', q
+    assert pg.eval_on_selector_all('.tabs button','e=>e.map(x=>x.dataset.view).join()')=='read,review,add,list,settings'
+    pg.click('.tab-add'); assert pg.is_visible('#view-add') and pg.eval_on_selector_all('.tabs .active','e=>e.map(x=>x.dataset.view).join()')=='add'
     # uzun listede inince menü yerinde ve tam kalır
     pg.evaluate("async()=>{for(let i=0;i<20;i++)await DB.put({id:'z'+i,term:'word'+i,context:'',source:'',status:'ready',createdAt:1e12+i,srs:{due:9e15,ease:2.5,interval:0,reps:0,lapses:0},ai:{type:'word'}})}")
     pg.reload(); pg.wait_for_selector('.hero'); pg.click('.tabs [data-view=list]'); pg.wait_for_selector('[data-id=z5]')
-    w=pg.locator('.tab-bar').bounding_box(); pg.evaluate('scrollTo(0,300)'); pg.wait_for_timeout(500); assert pg.locator('.tab-bar').bounding_box()==w; pg.screenshot(path=OUT+'/glass_min.png')
+    w=pg.locator('.tabs').bounding_box(); pg.evaluate('scrollTo(0,300)'); pg.wait_for_timeout(500); assert pg.locator('.tabs').bounding_box()==w; pg.screenshot(path=OUT+'/glass_min.png')
     # Saydamlığı azalt: dolu zemin, yenileyince de kalır
-    pg.click('.tabs [data-view=settings]'); pg.locator('#solidGlass').evaluate('e=>e.click()'); assert mode()=='solid' and bf('.tab-bar')=='none'
+    pg.click('.tabs [data-view=settings]'); pg.locator('#solidGlass').evaluate('e=>e.click()'); assert mode()=='solid' and bf('.top-acts')=='none'
     pg.reload(); pg.wait_for_selector('.hero'); assert mode()=='solid'; pg.screenshot(path=OUT+'/glass_solid.png')
     # 320 px'de hiçbir ekran yana taşmaz
     pg.set_viewport_size({'width':320,'height':640})
