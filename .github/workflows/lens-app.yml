@@ -3,7 +3,7 @@ name: Lens Android uygulaması
 # android-uygulama dalı: test paketini ve asıl paketi derler, emülatörde dener; hepsi geçerse yayımlar.
 on:
   push:
-    branches: [android-uygulama, 'claude/**'] # claude/**: yalnız dener, yayımlamaz
+    branches: [android-uygulama] # claude/**: yalnız dener, yayımlamaz
     paths-ignore: ['**.md']
   workflow_dispatch:
 
