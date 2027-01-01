@@ -36,5 +36,7 @@ with sync_playwright() as p:
     pg.goto('http://localhost:8787/?view=read'); pg.wait_for_timeout(600); pg.evaluate("setReadPane('disc')"); pg.wait_for_selector('.disc-item'); pg.click('#discTabs [data-tab="trend"]'); pg.wait_for_timeout(150)
     print('HN kapalıyken gündem kaynakları:', set(pg.eval_on_selector_all('.disc-item .via','e=>e.map(x=>x.textContent)')))
     print('akış isteği sayısı:', len(feed_hits))
+    # Jina denetleyeni reddedince (401) Keşfet boşalmaz; gerçekten açılamayan kaynak yine gizli
+    n = pg.evaluate("usableSources({ sources: [{ id: 'a', count: 3, jina: [false, 'HTTPError: HTTP Error 401: Unauthorized'] }, { id: 'b', count: 3, jina: [false, 'HTTPError: HTTP Error 403: Forbidden'] }] }).map(s => s.id)"); assert n == ['a'], n
     b.close()
 srv.terminate(); print('errs', errs)

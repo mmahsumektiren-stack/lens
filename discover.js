@@ -34,9 +34,11 @@ async function loadFeed(force = false) {
 }
 
 const srcOff = () => new Set(store.get('srcOff', []));
-// akışı olan ve yazıları Jina ile açılabilen kaynaklar
+// akışı olan ve yazıları açılabilen kaynaklar. Uygulamada telefon kendisi açar, Jina denetimi önemsiz;
+// 401/402/429 Jina'nın denetleyen bilgisayarı reddetmesidir, kaynağın kendisi sağlam sayılır (yoksa bütün Keşfet boşalıyordu)
 function usableSources(data) {
-  return (data?.sources || []).filter((s) => s.count > 0 && !(Array.isArray(s.jina) && s.jina[0] === false));
+  const shut = (j) => Array.isArray(j) && j[0] === false && !/Error (401|402|429)/.test(j[1] || '');
+  return (data?.sources || []).filter((s) => s.count > 0 && (window.lensNative || !shut(s.jina)));
 }
 
 function timeAgo(iso) {
