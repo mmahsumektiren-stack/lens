@@ -708,11 +708,9 @@ body:has(#view-read:not([hidden]) #readTop:not([hidden]) .hero) .top { color: #f
 .seg-tabs button[aria-selected="true"] { color: var(--text); font-weight: 700; }
 #paneDisc .sec-head { margin-top: 0; }
 
-/* ---------- Kartlar: tek beyaz zeminde liste ---------- */
+/* ---------- Kartlar ---------- */
 /* seviye düğmeleri kaydırınca üstte kalır, liste altından geçer */
 #levelBar { position: sticky; z-index: 4; top: var(--safe-t); margin-top: -8px; margin-bottom: -10px; padding-top: 8px; padding-bottom: 10px; background: var(--bg); }
-#cardList { border-radius: 28px; background: var(--surface); overflow: hidden; } #cardList:has(.empty) { background: none; }
-#cardList .item { position: relative; } #cardList .item + .item::before { content: ''; position: absolute; z-index: 1; top: 0; left: 88px; right: 0; height: 1px; background: var(--line); }
 .lvt { background: radial-gradient(120% 120% at 25% 0, color-mix(in srgb, var(--lv) 72%, #fff), var(--lv) 55%); }
 /* yedi düğme telefona sığar, "Kalıp" yarım kalmaz */
 #levelBar { gap: 5px; } #levelBar .chip { flex: 1 1 42px; min-width: 40px; padding: 0 4px; font-size: 16px; } #levelBar .chip:first-child { flex-basis: 52px; } #levelBar .chip:last-child { flex: 0 0 76px; }
@@ -929,3 +927,16 @@ body.reviewing .rv-bar .glass { --glass-s: 1; --glass-b: 1; }
 .srcset { padding-top: 12px; }
 /* yazının başındayken ve kitapta çubuğun altından bir şey geçmez: bulanıklık ilk satırı örtmesin */
 html.app #view-reader:not(.scrolled) .r-bar::before { opacity: 0; }
+/* Kartlar satırı: her kelime ayrı kart. Solda yuvarlak soluk seviye, kelime ve yanında Oxford bilgisi, altında tek satır cümle (kelime seviyenin renginde) */
+#cardList { display: grid; gap: 8px; }
+#cardList .head { grid-template: "lv t m" auto "lv s s" auto / 50px minmax(0, max-content) minmax(0, 1fr); align-content: center; align-items: baseline; gap: 4px 10px; height: 84px; min-height: 0; padding: 0 18px 0 16px; border-radius: 24px; background: var(--surface); }
+#cardList .head:active { background: color-mix(in srgb, var(--text) 5%, var(--surface)); }
+#cardList .t { grid-area: t; display: block; margin-left: 5px; font-size: 22px; line-height: 1.2; letter-spacing: -.022em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#cardList .m { grid-area: m; display: block; margin: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#cardList .s { grid-area: s; margin-left: 5px; font-size: 16px; line-height: 1.35; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #cardList .s:empty { display: none; }
+#cardList .s mark { background: none; color: var(--lv-t); font-weight: 700; }
+#cardList .lvt { grid-area: lv; align-self: center; width: 50px; height: 50px; border-radius: 50%; background: var(--lv-s); color: var(--lv-t); font-size: 17px; letter-spacing: 0; } #cardList .lvt em { font-size: 12.5px; }
+#cardList .item { --lv-s: color-mix(in srgb, var(--lv) 24%, var(--surface)); --lv-t: color-mix(in srgb, var(--lv) 82%, #fff); }
+:root[data-ui="light"] #cardList .item { --lv-s: color-mix(in srgb, var(--lv) 34%, #fff); --lv-t: color-mix(in srgb, var(--lv) 46%, #000); }
+#cardList .item.sel .head { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); } #cardList .item.sel .head::after { display: none; }
+#cardList .item.sel .lvt { display: flex; align-items: center; justify-content: center; background: var(--accent); color: var(--accent-ink); font-size: 0; } #cardList .item.sel .lvt > * { display: none; } #cardList .item.sel .lvt::after { content: '✓'; font-size: 22px; font-weight: 800; }

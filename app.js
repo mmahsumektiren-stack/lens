@@ -881,6 +881,15 @@ const openEx = new Set(); // Türkçesi açılmış örnekler (kartId:sıra)
 const openMore = new Set(); // tüm geçtiği yerleri gösterilen kartlar
 const LEVEL_CHIPS = [['all', 'All'], ['5', 'C1'], ['4', 'B2'], ['3', 'B1'], ['2', 'A2'], ['1', 'A1'], ['ph', 'Phrases']];
 const isPhrase = (c) => ['phrase', 'idiom', 'phrasal_verb'].includes(c.ai?.type) || (/\s/.test(c.term.trim()) && c.ai?.type !== 'sentence' && wordCount(c.term) < 7);
+// listede kelimenin altındaki tek satır: kaydedildiği cümle; kelime satıra sığmayacak kadar sondaysa cümle ona yakın başlar
+function rowSentence(c) {
+  const term = normalizeText(c.term), all = normalizeText(c.context || '');
+  if (!all || all === term) return '';
+  const s = sentenceAround(all, term).replace(URL_RE, '').replace(/\s+/g, ' ').trim();
+  const end = s.toLowerCase().indexOf(term.toLowerCase()) + term.length;
+  const cut = end > 32 ? s.indexOf(' ', end - 28) + 1 : 0;
+  return cut > 0 && cut <= end - term.length ? '… ' + s.slice(cut) : s;
+}
 function renderList() {
   const q = $('#search').value.trim().toLowerCase();
   if (q) $('#view-list').classList.add('searching');
@@ -900,10 +909,11 @@ function renderList() {
   $('#cardList').innerHTML = list.length ? list.map(({ c, ox }) => {
     const level = ox && (lv || ox.rows[0].level); // süzgeç açıkken kutu o seviyeyi gösterir (close: A1 v. · B2 n.)
     const meta = [oxCardText(ox, true), c.status !== 'ready' ? '<span class="tag-pending">waiting for AI</span>' : c.ai.basic ? '<span class="tag-pending">basic</span>' : ''].filter(Boolean).join(' · ');
-    return `<li class="item${sel.ids.has(c.id) ? ' sel' : ''}" data-id="${c.id}">
+    const cls = level ? 'L' + level : isPhrase(c) ? 'LP' : 'L0';
+    return `<li class="item ${cls}${sel.ids.has(c.id) ? ' sel' : ''}" data-id="${c.id}">
       <button class="head" data-toggle="${c.id}">
-        <span class="lvt ${level ? 'L' + level : isPhrase(c) ? 'LP' : 'none'}">${level ? LEVELS[level] : isPhrase(c) ? '<em>Phrase</em>' : c.ai?.type === 'sentence' ? icon('article', 21) : 'Aa'}</span>
-        <span><span class="t">${esc(c.term)}</span><span class="m">${meta}</span></span>
+        <span class="lvt">${level ? LEVELS[level] : isPhrase(c) ? '<em>Phrase</em>' : c.ai?.type === 'sentence' ? icon('article', 21) : 'Aa'}</span>
+        <span class="t">${esc(c.term)}</span><span class="m">${meta}</span><span class="s">${highlight(rowSentence(c), normalizeText(c.term))}</span>
       </button>
     </li>`;
   }).join('') : q

@@ -60,8 +60,8 @@ Görünüm kuralları `DESIGN.md`'de ("Liquid Glass": yalnız yüzen düğme/men
   Gösterilen bilgi kaynağa **birebir sadık**: tür listedeki gibi İngilizce ("adj., n."), seviye listedeki satırdan; tahmin/AI yok.
   Eşleştirme: kelimenin kendisi başlıksa ya da başlığın kelime türüne uygun **dilbilgisel çekimi**yse (structures→structure,
   bigger→big, children→child). Türetmeler (-ly, -ness, "yapan" -er) asla köke indirilmez (stably≠stab, killer≠kill).
-- **Kartlar ekranı:** liste; üstte seviye düğmeleri (Hepsi, C1…A1, Kalıp), solda seviyenin renkli kutusu. Kapalı kartta Türkçe anlam yok;
-  yalnız Oxford listesi + seviye + tür (listede yoksa hiçbir şey). Eklenme tarihi listede değil, açık kartta. Satırda çöp kutusu **yok**: basılı tutunca seçilir, alttaki "Sil" siler.
+- **Kartlar ekranı:** liste; üstte seviye düğmeleri (Hepsi, C1…A1, Kalıp), her kelime ayrı beyaz kart: solda yuvarlak soluk seviye, kelime, yanında Oxford listesi + tür (listede yoksa hiçbir şey),
+  altında kaydedildiği cümle (tek satır, kelime seviyenin renginde; `rowSentence`). Kapalı kartta Türkçe anlam yok. Eklenme tarihi listede değil, açık kartta. Satırda çöp kutusu **yok**: basılı tutunca seçilir, alttaki "Sil" siler.
   Dokununca kart tam ekran açılır (üstü seviyenin renginde): önce özgün metin (tweet/cümle); anlam "Türkçesini göster" ile açılır, kart kapanınca yine gizlenir.
   Kartta tekrar zamanıyla ilgili bilgi gösterme. "Sözlük" düğmesi var.
 - **Kalıplar (Gemini):** yalnız **phrasal verb** ve **deyim**. Collocation, kibar kalıp ("thank you for your patience"),

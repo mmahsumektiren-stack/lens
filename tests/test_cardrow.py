@@ -18,6 +18,11 @@ with sync_playwright() as p:
     pg.click('.tabs [data-view=list]'); pg.wait_for_timeout(500)
     print([ (e) for e in pg.eval_on_selector_all('#cardList .item .m','e=>e.map(x=>x.innerText.replace(/\\n/g," "))')])
     pg.screenshot(path=S+'/row_closed.png')
+    # her kelime ayrı kart, hepsi aynı boyda; kelime cümlenin içinde işaretli ve satırda görünür
+    hs=pg.eval_on_selector_all('#cardList .head','e=>e.map(x=>Math.round(x.getBoundingClientRect().height))'); assert len(set(hs))==1, hs
+    assert pg.inner_text('.item[data-id=a1] .s mark')=='preserve' and pg.inner_text('.item[data-id=a4] .s mark').lower()=='as soon as'
+    x=pg.evaluate("rowSentence({term:'orphans',context:'It rained. The old school in the village became a home for orphans.'})"); assert x.startswith('… ') and x.endswith('for orphans.') and len(x)<36, x
+    assert pg.evaluate("rowSentence({term:'Hi there',context:'Hi there'})")==''
     pg.click('#cardList .item:first-child .head'); pg.wait_for_timeout(300)
     print('açık: reveal-btn', pg.locator('.reveal-btn').count(), '| anlam görünür mü:', pg.locator('.reveal').count(), '| meaning metni sayfada:', 'Korumak' in pg.inner_text('#cardView'))
     assert 'Korumak' not in pg.inner_text('#cardView') and 'Korumak' not in pg.inner_text('#cardList')
